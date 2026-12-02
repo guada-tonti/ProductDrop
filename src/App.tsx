@@ -1,0 +1,85 @@
+import React, { useEffect, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
+import { ExperienceScene } from './components/canvas/ExperienceScene';
+import { ExperienceOverlay } from './components/ui/ExperienceOverlay';
+import { ExperienceProvider, useExperience } from './store/experienceStore';
+
+const CanvasViewport: React.FC = () => {
+  const { inspectedObjectId } = useExperience();
+  const isInspecting = inspectedObjectId !== null;
+
+  return (
+    <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`}>
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{ fov: 58, near: 0.1, far: 160, position: [0, 0, 0] }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
+      >
+        <ExperienceScene />
+      </Canvas>
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  const [fontsReady, setFontsReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadFonts = async () => {
+      try {
+        await Promise.all([
+          document.fonts.load('400 120px "Anton"'),
+          document.fonts.load('600 32px "Space Grotesk"'),
+          document.fonts.load('600 28px "IBM Plex Mono"'),
+        ]);
+        await document.fonts.ready;
+      } catch {
+        // Proceed smoothly even if font API rejects in restricted environments
+      }
+      if (active) setFontsReady(true);
+    };
+    loadFonts();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <ExperienceProvider>
+      <main className="experience-root">
+        {fontsReady ? (
+          <>
+            <CanvasViewport />
+            <ExperienceOverlay />
+          </>
+        ) : (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              display: 'grid',
+              placeItems: 'center',
+              background: '#0B1E46',
+              color: '#F3EDE0',
+              fontFamily: 'IBM Plex Mono, monospace',
+              fontSize: '12px',
+              letterSpacing: '0.16em',
+            }}
+          >
+            CARGANDO BUENOS AIRES 90s...
+          </div>
+        )}
+      </main>
+    </ExperienceProvider>
+  );
+};
+
+export default App;
+

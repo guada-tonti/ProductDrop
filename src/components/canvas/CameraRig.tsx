@@ -1,0 +1,123 @@
+import React, { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useExperience } from '../../store/experienceStore';
+
+export const CameraRig: React.FC = () => {
+  const { camera, size } = useThree();
+  const {
+    cameraStateRef,
+    inspectedObjectId,
+    nudgeTargetZ,
+    syncHudFromFrame,
+    closeInspection,
+  } = useExperience();
+
+  const pointerNorm = useRef({ x: 0, y: 0 });
+  const touchStartY = useRef<number | null>(null);
+
+  // Responsive FOV adaptation (desktop full-screen first, mobile-ready)
+  useEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const aspect = size.width / Math.max(1, size.height);
+      // Widen FOV slightly on narrower viewports so all 4 tunnel walls remain framed
+      camera.fov = aspect < 1.1 ? 72 : aspect < 1.45 ? 64 : 58;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, size.width, size.height]);
+
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (inspectedObjectId !== null) return;
+      // Scrolling down (positive deltaY) advances deeper (-Z) into the tunnel
+      const deltaZ = -e.deltaY * 0.016;
+      nudgeTargetZ(deltaZ);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && inspectedObjectId !== null) {
+        closeInspection();
+        return;
+      }
+      if (inspectedObjectId !== null) return;
+
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        nudgeTargetZ(-3.2);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        nudgeTargetZ(3.2);
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      pointerNorm.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNorm.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        touchStartY.current = e.touches[0].clientY;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (inspectedObjectId !== null || touchStartY.current === null || e.touches.length !== 1) {
+        return;
+      }
+      const currentY = e.touches[0].clientY;
+      const dy = touchStartY.current - currentY;
+      touchStartY.current = currentY;
+      nudgeTargetZ(-dy * 0.045);
+    };
+
+    const handleTouchEnd = () => {
+      touchStartY.current = null;
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd);
+
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [inspectedObjectId, nudgeTargetZ, closeInspection]);
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const state = cameraStateRef.current;
+
+    // Frame-rate independent smooth damping along Z
+    const prevZ = state.currentZ;
+    state.currentZ = THREE.MathUtils.damp(state.currentZ, state.targetZ, 6.5, dt);
+    state.velocityZ = (state.currentZ - prevZ) / Math.max(dt, 0.0001);
+
+    // Subtle spatial parallax tilt (disabled smoothly when inspecting an object)
+    const isInspecting = inspectedObjectId !== null;
+    const targetCamX = isInspecting ? 0 : pointerNorm.current.x * 0.24;
+    const targetCamY = isInspecting ? 0 : pointerNorm.current.y * 0.16;
+    const targetRotY = isInspecting ? 0 : -pointerNorm.current.x * 0.032;
+    const targetRotX = isInspecting ? 0 : pointerNorm.current.y * 0.025;
+
+    camera.position.z = state.currentZ;
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetCamX, 5.0, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetCamY, 5.0, dt);
+    camera.rotation.y = THREE.MathUtils.damp(camera.rotation.y, targetRotY, 5.0, dt);
+    camera.rotation.x = THREE.MathUtils.damp(camera.rotation.x, targetRotX, 5.0, dt);
+
+    syncHudFromFrame(state.currentZ);
+  });
+
+  return null;
+};
+
