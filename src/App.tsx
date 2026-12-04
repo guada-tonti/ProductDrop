@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { RenderPolicyProvider, RenderScheduler, RenderComparisonControls } from './performance/RenderPolicy';
 import * as THREE from 'three';
 import { ExperienceScene } from './components/canvas/ExperienceScene';
 import { ExperienceOverlay } from './components/ui/ExperienceOverlay';
@@ -12,7 +13,9 @@ const CanvasViewport: React.FC = () => {
   return (
     <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`}>
       <Canvas
-        shadows
+        style={{ touchAction: 'none' }}
+        frameloop="never"
+        shadows={false}
         dpr={[1, 2]}
         camera={{ fov: 58, near: 0.1, far: 160, position: [0, 0, 0] }}
         gl={{
@@ -22,6 +25,7 @@ const CanvasViewport: React.FC = () => {
         }}
       >
         <ExperienceScene />
+        <RenderScheduler />
       </Canvas>
     </div>
   );
@@ -52,12 +56,14 @@ export const App: React.FC = () => {
   }, []);
 
   return (
+    <RenderPolicyProvider>
     <ExperienceProvider>
       <main className="experience-root">
         {fontsReady ? (
           <>
             <CanvasViewport />
             <ExperienceOverlay />
+            <RenderComparisonControls />
           </>
         ) : (
           <div
@@ -78,6 +84,7 @@ export const App: React.FC = () => {
         )}
       </main>
     </ExperienceProvider>
+    </RenderPolicyProvider>
   );
 };
 

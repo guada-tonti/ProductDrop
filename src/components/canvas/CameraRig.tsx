@@ -1,9 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { objectGesture } from '../../interaction/objectGesture';
+import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
 
 export const CameraRig: React.FC = () => {
+  const { activity } = useRenderPolicy();
   const { camera, size } = useThree();
   const {
     cameraStateRef,
@@ -29,7 +32,7 @@ export const CameraRig: React.FC = () => {
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
-      if (inspectedObjectId !== null) return;
+      if (inspectedObjectId !== null || objectGesture.owner !== null) return;
       // Scrolling down (positive deltaY) advances deeper (-Z) into the tunnel
       const deltaZ = -e.deltaY * 0.016;
       nudgeTargetZ(deltaZ);
@@ -40,7 +43,7 @@ export const CameraRig: React.FC = () => {
         closeInspection();
         return;
       }
-      if (inspectedObjectId !== null) return;
+      if (inspectedObjectId !== null || objectGesture.owner !== null) return;
 
       if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault();
@@ -52,17 +55,20 @@ export const CameraRig: React.FC = () => {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      if(objectGesture.owner!==null)return;
       pointerNorm.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointerNorm.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if(objectGesture.owner!==null){touchStartY.current=null;return;}
       if (e.touches.length === 1) {
         touchStartY.current = e.touches[0].clientY;
       }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if(objectGesture.owner!==null){touchStartY.current=null;return;}
       if (inspectedObjectId !== null || touchStartY.current === null || e.touches.length !== 1) {
         return;
       }
@@ -115,6 +121,10 @@ export const CameraRig: React.FC = () => {
     camera.rotation.y = THREE.MathUtils.damp(camera.rotation.y, targetRotY, 5.0, dt);
     camera.rotation.x = THREE.MathUtils.damp(camera.rotation.x, targetRotX, 5.0, dt);
 
+    const unsettled = Math.abs(state.currentZ-state.targetZ)>0.00001 ||
+      Math.abs(camera.position.x-targetCamX)>0.00001 || Math.abs(camera.position.y-targetCamY)>0.00001 ||
+      Math.abs(camera.rotation.y-targetRotY)>0.00001 || Math.abs(camera.rotation.x-targetRotX)>0.00001;
+    if (unsettled) activity.continue();
     syncHudFromFrame(state.currentZ);
   });
 

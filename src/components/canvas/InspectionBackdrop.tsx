@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import * as THREE from 'three';
+import { suppressObjectDragClick } from '../../interaction/objectGesture';
+import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
 
 /**
@@ -9,6 +11,7 @@ import { useExperience } from '../../store/experienceStore';
  * Lets the inspected 3D object remain razor-sharp and brightly lit while the tunnel fades back.
  */
 export const InspectionBackdrop: React.FC = () => {
+  const { activity } = useRenderPolicy();
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.MeshBasicMaterial>(null);
   const opacityRef = useRef({ value: 0 });
@@ -18,13 +21,13 @@ export const InspectionBackdrop: React.FC = () => {
   const isInspecting = inspectedObjectId !== null;
 
   useEffect(() => {
-    gsap.killTweensOf(opacityRef.current);
-    gsap.to(opacityRef.current, {
+    return activity.track(gsap.to(opacityRef.current, {
       value: isInspecting ? 0.84 : 0,
       duration: isInspecting ? 0.55 : 0.45,
       ease: 'power2.out',
-    });
-  }, [isInspecting]);
+      onUpdate: activity.wake,
+    }));
+  }, [isInspecting, activity]);
 
   useFrame(() => {
     if (!meshRef.current || !matRef.current) return;
@@ -35,7 +38,7 @@ export const InspectionBackdrop: React.FC = () => {
   });
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    if (!isInspecting) return;
+    if (!isInspecting || e.delta > 5 || suppressObjectDragClick()) return;
     e.stopPropagation();
     closeInspection();
   };

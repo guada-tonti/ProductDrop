@@ -1,14 +1,17 @@
 import React, { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { TUNNEL_OBJECTS } from '../../data/scenes';
 import { useExperience } from '../../store/experienceStore';
+import { ProductStudioEnvironment } from './ProductStudioEnvironment';
 import { CameraRig } from './CameraRig';
 import { InspectionBackdrop } from './InspectionBackdrop';
 import { InteractiveObject } from './InteractiveObject';
 import { TunnelCorridor } from './TunnelCorridor';
 
 const TravelingLightRig: React.FC = () => {
+  const { activity } = useRenderPolicy();
   const keyLightRef = useRef<THREE.PointLight>(null);
   const fillLightRef = useRef<THREE.PointLight>(null);
   const inspectLightRef = useRef<THREE.DirectionalLight>(null);
@@ -27,6 +30,7 @@ const TravelingLightRig: React.FC = () => {
     }
     if (inspectLightRef.current) {
       const targetIntensity = inspectedObjectId ? 1.55 : 0.35;
+      if (Math.abs(inspectLightRef.current.intensity-targetIntensity)>0.00001) activity.continue();
       inspectLightRef.current.intensity = THREE.MathUtils.damp(
         inspectLightRef.current.intensity,
         targetIntensity,
@@ -56,6 +60,7 @@ export const ExperienceScene: React.FC = () => {
 
       <CameraRig />
       <TravelingLightRig />
+      <ProductStudioEnvironment />
 
       <TunnelCorridor />
 

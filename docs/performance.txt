@@ -1,0 +1,124 @@
+ETAPA 1 — PLANIFICACIÓN DE RENDERIZADO
+
+Los tres controles están activos por defecto y son independientes:
+  fps60=1   límite de 60 frames renderizados/segundo
+  idle=1    dormir cuando no quede movimiento pendiente
+  hidden=1  suspender mientras document.hidden sea true
+
+Comparación visual:
+  /?performance=1
+  /?performance=1&fps60=0&idle=0&hidden=0
+Las casillas aplican cambios sin recargar. La URL refleja cada cambio.
+Sin performance=1, el panel no aparece en el sitio.
+
+FrameDriver es el único dueño del reloj de renderizado. Canvas usa frameloop=never;
+advance actualiza useFrame y dibuja solo en los frames permitidos. El límite se
+sincroniza con requestAnimationFrame. Los ticks descartados no actualizan cámara,
+objetos, luces ni renderer. Al dormir u ocultarse, se cancela el RAF pendiente.
+
+CameraRig, la iluminación y los objetos solicitan continuidad mientras el damping
+no haya convergido. La zapatilla sigue flotando mientras esté dentro de un volumen
+conservador de visibilidad; fuera de cámara no impide el reposo del túnel. La
+inspección estable deja de generar frames. Los eventos de entrada, resize, cambios
+de React, carga del GLB y restauración de WebGL reactivan el planificador.
+
+Las dos transiciones GSAP de la escena se pausan individualmente al ocultar la
+pestaña y se reanudan al volver. No se pausa el timeline global de la aplicación.
+El reloj visual no acumula el tiempo pasado en reposo u oculto. Se conserva el
+DPR original [1,2], MSAA, geometría, materiales, texturas, iluminación y exposición.
+
+Verificación del planificador:
+  npm run test:render
+Compilación y tipos:
+  npm run build
+
+MÉTODO DE MEDICIÓN
+
+Compilación de producción, Apple M1 Pro, viewport 1070x832, DPR 2 y buffer
+2140x1664, MSAA x4. Ventanas de 3 segundos de calentamiento + 6 segundos medidos.
+Se alternan controles desactivados y activados, con/sin producto, en túnel e
+inspección. Se agregan ventanas de cap e idle por separado. No se baja resolución.
+La copia temporal fija DPR 2 porque el override de viewport del navegador cambia
+el DPR del dispositivo. La aplicación entregada conserva su configuración original.
+
+CPU: tiempo síncrono de renderer.render y de advance completo (incluye useFrame).
+GPU: EXT_disjoint_timer_query_webgl2, muestras asíncronas cada 8 frames, sin gl.finish.
+Trabajo/segundo: CPU acumulada dividida por duración; GPU media por frame x FPS.
+No equivale a porcentaje de uso global, watts, temperatura o velocidad del ventilador.
+macOS requiere superusuario para powermetrics; no se han cambiado permisos del sistema.
+En reposo, cero frames significa ausencia de trabajo del renderer, no CPU cero del
+navegador completo. La compresión, texturas y memoria residente no cambian en esta etapa.
+
+SIGUIENTE ETAPA — SEIS MODELOS (NO IMPLEMENTADA EN ESTA ETAPA)
+
+Mantener GLB originales como maestros inmutables. Generar derivados solo mediante
+un proceso separado y validación visual, sin sobrescribir fuentes.
+
+1. Separar catálogo/metadatos de instancias cargadas. Evitar seis preloads globales.
+2. Cargar el producto visible y anticipar como máximo el siguiente; dar prioridad
+   a inspección. Limitar concurrencia y cancelar/descartar trabajo obsoleto.
+3. Introducir presupuesto explícito de memoria de texturas y buffers, con caché LRU
+   y referencias activas. Desalojar únicamente recursos sin usuarios.
+4. Los clones actuales comparten geometría y materiales. No llamar dispose desde
+   un clon: el administrador debe liberar una sola vez los recursos del asset al
+   desalojarlo, incluyendo caché GLTF, geometrías, texturas e ImageBitmap cuando
+   no existan referencias. El entorno de estudio es compartido y se conserva.
+5. Ajustar distancia de anticipación según tiempo de carga y velocidad de avance,
+   evitando saltos visibles. Ofrecer estado de carga en la inspección si hace falta.
+6. Con dos texturas 4K RGBA8+mips por producto, seis productos simultáneos rondarían
+   1 GiB solo en texturas. Esta etapa reduce frames, pero no esa memoria. KTX2 de
+   alta calidad y un presupuesto de caché deben validarse en la siguiente etapa.
+7. Mantener un único planificador compartido, independientemente del número de
+   modelos; cada instancia declara movimiento solo si su resultado está visible.
+
+ROTACIÓN DIRECTA DEL PRODUCTO
+
+El arrastre se inicia sobre el modelo con Pointer Events (mouse, lápiz o dedo),
+con captura de puntero en el canvas. Umbral de 6 píxeles CSS para distinguir clic
+frente a arrastre, incluso si el puntero vuelve al punto de partida. El clic abre
+el detalle; un arrastre no lo abre ni cierra la inspección al terminar.
+
+DragRotation integra una inercia exponencial dentro del useFrame existente del
+producto. No crea RAF, timer, loop ni modelos adicionales. La inercia se detiene
+al quedar bajo el umbral y entonces permite reposo en la inspección. La flotación
+sigue activa en el túnel. La orientación de usuario se comparte entre ambos modos;
+al abrir detalle se captura la orientación renderizada para evitar reiniciarla.
+
+objectGesture mantiene un único dueño del gesto. CameraRig ignora wheel, teclado,
+parallax y navegación táctil mientras un producto posee el puntero. Al iniciar el
+gesto se detiene el desplazamiento de cámara pendiente; al soltar, la navegación
+queda disponible. El scroll/touch iniciado fuera del producto conserva su uso.
+Se liberan captura, dueño y cursor en pointerup/cancel, blur, pestaña oculta o
+unmount. Se ignoran punteros secundarios y botones no primarios.
+
+Pruebas de movimiento:
+  npm run test:interaction
+Las pruebas de renderizado se conservan:
+  npm run test:render
+
+PRESENTACIÓN Y SOMBRA OVALADA
+
+Se conservan escala 1.3, centro [0,0,-30] y flotación 0.16/3.
+
+La sombra es ahora un óvalo con degradado transparente en un plano pequeño sobre
+el piso. Una única CanvasTexture de 128x128 se genera al primer uso y se comparte
+entre los productos (~64 KiB RGBA8 sin mipmaps). Ya no se recorren vértices, no se
+rasteriza la silueta y no se vuelve a generar/subir la textura durante la animación.
+
+El óvalo permanece horizontal. Su eje sigue suavemente la proyección sobre el piso
+del eje longitudinal de la zapatilla; la inclinación cambia sus proporciones. Se
+elige el giro equivalente más corto porque la elipse es simétrica cada media vuelta;
+una zapatilla vertical no provoca saltos de orientación. Al subir, se amplía y se
+aclara ligeramente. Se desvanece durante la transición al detalle y se oculta en
+inspección o fuera de cámara.
+
+Solo posición, rotación, escala y opacidad se actualizan en el useFrame existente.
+No hay luces de sombra, shadow maps, pases de profundidad/blur, nuevos render loops
+ni otra instancia del GLB. El renderer mantiene shadows=false, DPR original, 60 FPS,
+reposo bajo demanda y pausa con pestaña oculta. Los materiales y assets se conservan.
+
+Pruebas de la sombra:
+  npm run test:shadow
+
+Los FPS y tiempos del renderer no equivalen a watts o temperatura. No dejar vistas
+de prueba adicionales renderizando en paralelo con la vista que se está usando.

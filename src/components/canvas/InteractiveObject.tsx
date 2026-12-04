@@ -2,8 +2,13 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import * as THREE from 'three';
+import { DragRotation } from '../../interaction/DragRotation';
+import { objectGesture, suppressObjectDragClick } from '../../interaction/objectGesture';
+import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
+import { TUNNEL_HEIGHT } from '../../data/scenes';
 import { TunnelObjectConfig } from '../../types/experience';
+import { OvalShadowMotion, useOvalShadowTexture } from './OvalProductShadow';
 import { ObjectAssetRenderer } from './models/ObjectAssetRenderer';
 
 interface InteractiveObjectProps {
@@ -11,28 +16,24 @@ interface InteractiveObjectProps {
 }
 
 export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) => {
+  const { activity } = useRenderPolicy();
   const groupRef = useRef<THREE.Group>(null);
+  const floorShadowMeshRef = useRef<THREE.Mesh>(null);
+  const floorShadowRef = useRef<THREE.MeshBasicMaterial>(null);
+  const shadowTexture = useOvalShadowTexture();
+  const shadowMotion = useMemo(() => new OvalShadowMotion(), []);
   const animRef = useRef({ progress: 0 });
   const hoverWeightRef = useRef(0);
   const isHoveredRef = useRef(false);
   const lastScreenPosRef = useRef({ x: -9999, y: -9999 });
 
-  // Drag rotation state during inspection
-  const dragStateRef = useRef({
-    isDragging: false,
-    lastX: 0,
-    lastY: 0,
-    targetYaw: 0,
-    targetPitch: 0,
-    currentYaw: 0,
-    currentPitch: 0,
-  });
-
-  const { camera, size } = useThree();
+  const dragStateRef = useRef(new DragRotation());
+  const { camera, size, gl } = useThree();
   const {
     inspectedObjectId,
     inspectObject,
     setHoveredObject,
+    cameraStateRef,
   } = useExperience();
 
   const isInspected = inspectedObjectId === config.id;
@@ -46,104 +47,129 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       homeQuat: new THREE.Quaternion(),
       homeEuler: new THREE.Euler(),
       inspectBaseQuat: new THREE.Quaternion(),
-      inspectBaseEuler: new THREE.Euler(...config.inspectRotation),
+      capturedBase: new THREE.Quaternion().setFromEuler(new THREE.Euler(...config.rotation)),
+      inverseDrag: new THREE.Quaternion(),
+      baseQuat: new THREE.Quaternion(),
       dragQuat: new THREE.Quaternion(),
       dragEuler: new THREE.Euler(0, 0, 0, 'YXZ'),
-      inspectQuat: new THREE.Quaternion(),
       projVec: new THREE.Vector3(),
+      frustum: new THREE.Frustum(),
+      viewProjection: new THREE.Matrix4(),
+      bounds: new THREE.Sphere(new THREE.Vector3(), 2),
     }),
-    [config.inspectRotation]
+    [config.rotation]
   );
 
   // Animate fly-to-center / return-to-tunnel transition with GSAP
   useEffect(() => {
-    gsap.killTweensOf(animRef.current);
-    if (isInspected) {
-      dragStateRef.current.targetYaw = 0;
-      dragStateRef.current.targetPitch = 0;
-      gsap.to(animRef.current, {
-        progress: 1,
-        duration: 0.78,
-        ease: 'power3.out',
-      });
-    } else {
-      dragStateRef.current.isDragging = false;
-      dragStateRef.current.targetYaw = 0;
-      dragStateRef.current.targetPitch = 0;
-      gsap.to(animRef.current, {
-        progress: 0,
-        duration: 0.68,
-        ease: 'power3.inOut',
-      });
+    // Capture the currently displayed orientation, including its small ambient tilt.
+    // Both modes share the same user rotation; entering detail never resets it.
+    if (isInspected && groupRef.current) {
+      const ds = dragStateRef.current;
+      ds.stopMotion();
+      math.dragEuler.set(ds.currentPitch, ds.currentYaw, 0, 'YXZ');
+      math.inverseDrag.setFromEuler(math.dragEuler).invert();
+      math.capturedBase.copy(math.inverseDrag).multiply(groupRef.current.quaternion);
     }
-  }, [isInspected]);
+    isHoveredRef.current = false;
+    return activity.track(gsap.to(animRef.current, {
+      progress: isInspected ? 1 : 0,
+      duration: isInspected ? 0.78 : 0.68,
+      ease: isInspected ? 'power3.out' : 'power3.inOut',
+      onUpdate: activity.wake,
+    }));
+  }, [isInspected, activity, math]);
 
-  // Global pointer drag listeners for rotating the inspected 3D object
-  useEffect(() => {
-    if (!isInspected) return;
+  const setCursor = (cursor: string) => { gl.domElement.style.cursor = cursor; };
 
-    const onPointerDown = (e: PointerEvent) => {
-      // Ignore clicks on the UI card
-      if ((e.target as HTMLElement)?.closest('.inspect-card')) return;
-      dragStateRef.current.isDragging = true;
-      dragStateRef.current.lastX = e.clientX;
-      dragStateRef.current.lastY = e.clientY;
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!dragStateRef.current.isDragging) return;
-      const dx = e.clientX - dragStateRef.current.lastX;
-      const dy = e.clientY - dragStateRef.current.lastY;
-      dragStateRef.current.lastX = e.clientX;
-      dragStateRef.current.lastY = e.clientY;
-      dragStateRef.current.targetYaw += dx * 0.011;
-      dragStateRef.current.targetPitch = Math.max(
-        -0.75,
-        Math.min(0.75, dragStateRef.current.targetPitch + dy * 0.008)
-      );
-    };
-
-    const onPointerUp = () => {
-      dragStateRef.current.isDragging = false;
-    };
-
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-    };
-  }, [isInspected]);
+  const beginDrag = (event: PointerEvent) => {
+    if (!event.isPrimary || event.button !== 0 || objectGesture.owner !== null) return;
+    if (anyInspected && !isInspected) return;
+    const ds = dragStateRef.current;
+    if (!ds.begin(event.pointerId,event.clientX,event.clientY,event.timeStamp)) return;
+    objectGesture.owner = config.id;
+    objectGesture.pointerId = event.pointerId;
+    objectGesture.suppressClickUntil = 0;
+    // Stop pending scroll travel so the product stays under the finger/mouse.
+    cameraStateRef.current.targetZ = cameraStateRef.current.currentZ;
+    setHoveredObject(null);
+    setCursor('grabbing');
+    try { gl.domElement.setPointerCapture(event.pointerId); } catch { /* Detached/cancelled pointer. */ }
+    activity.wake();
+  };
 
   useEffect(() => {
-    return () => {
-      document.body.style.cursor = 'auto';
+    const finish = (id: number, time: number, cancelled: boolean) => {
+      const ds = dragStateRef.current;
+      if (ds.pointerId !== id) return;
+      const dragged = ds.end(id,time,cancelled);
+      if (dragged || cancelled) objectGesture.suppressClickUntil = performance.now()+1000;
+      if (cancelled) ds.stopMotion();
+      objectGesture.owner=null;objectGesture.pointerId=null;
+      try { if(gl.domElement.hasPointerCapture(id))gl.domElement.releasePointerCapture(id); } catch { /* Capture already released. */ }
+      setCursor(isInspected || isHoveredRef.current ? 'grab' : '');
+      activity.wake();
     };
-  }, []);
+    // A single native pointer stream also continues outside the product silhouette.
+    const move = (event: PointerEvent) => {
+      if (dragStateRef.current.move(event.pointerId,event.clientX,event.clientY,event.timeStamp)) {
+        setHoveredObject(null);activity.wake();
+      }
+    };
+    const up = (event: PointerEvent) => {
+      const ds=dragStateRef.current;
+      // Classify the final displacement even if the browser coalesced move events.
+      if(ds.pointerId===event.pointerId)ds.move(event.pointerId,event.clientX,event.clientY,event.timeStamp);
+      finish(event.pointerId,event.timeStamp,false);
+    };
+    const cancel = () => { const id=dragStateRef.current.pointerId;if(id!==null)finish(id,performance.now(),true); };
+    const pointerCancel = (event: PointerEvent) => { if(dragStateRef.current.pointerId===event.pointerId)cancel(); };
+    const visibility = () => { if(document.hidden)cancel(); };
+    const touchMove = (event: TouchEvent) => { if(objectGesture.owner===config.id)event.preventDefault(); };
+    const inspectDown = (event: PointerEvent) => {
+      if(isInspected && event.target===gl.domElement && dragStateRef.current.pointerId===null)beginDrag(event);
+    };
+    window.addEventListener('pointerdown',inspectDown);
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',pointerCancel);
+    window.addEventListener('blur',cancel);
+    window.addEventListener('touchmove',touchMove,{passive:false});
+    gl.domElement.addEventListener('lostpointercapture',pointerCancel);
+    document.addEventListener('visibilitychange',visibility);
+    return () => {
+      cancel();
+      window.removeEventListener('pointerdown',inspectDown);
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',up);
+      window.removeEventListener('pointercancel',pointerCancel);
+      window.removeEventListener('blur',cancel);
+      window.removeEventListener('touchmove',touchMove);
+      gl.domElement.removeEventListener('lostpointercapture',pointerCancel);
+      document.removeEventListener('visibilitychange',visibility);
+      setCursor('');
+    };
+  }, [isInspected, anyInspected, config.id, gl, activity, setHoveredObject, cameraStateRef]);
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
-    if (anyInspected) return;
+    if (anyInspected && !isInspected) return;
     e.stopPropagation();
-    isHoveredRef.current = true;
-    document.body.style.cursor = 'pointer';
+    isHoveredRef.current=true;
+    setCursor(dragStateRef.current.pointerId===null?'grab':'grabbing');
+    activity.wake();
   };
-
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    isHoveredRef.current = false;
-    lastScreenPosRef.current = { x: -9999, y: -9999 };
-    document.body.style.cursor = 'auto';
-    setHoveredObject(null);
+    isHoveredRef.current=false;
+    lastScreenPosRef.current={x:-9999,y:-9999};
+    if(dragStateRef.current.pointerId===null)setCursor(isInspected?'grab':'');
+    setHoveredObject(null);activity.wake();
   };
-
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    if (anyInspected) return;
     e.stopPropagation();
-    isHoveredRef.current = false;
-    document.body.style.cursor = 'auto';
+    if(anyInspected || dragStateRef.current.dragged || suppressObjectDragClick())return;
+    isHoveredRef.current=false;
+    setCursor('grab');
     inspectObject(config.id);
   };
 
@@ -159,9 +185,14 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     const targetHover = isHoveredRef.current && !anyInspected ? 1 : 0;
     hoverWeightRef.current = THREE.MathUtils.damp(hoverWeightRef.current, targetHover, 9, dt);
     const hw = hoverWeightRef.current;
+    // Float remains animated in exploration; settled inspection can sleep completely.
+    const dsMotion = dragStateRef.current;
+    const rotationMoving = dsMotion.update(dt);
+    if (rotationMoving || Math.abs(hoverWeightRef.current-targetHover)>0.00001) activity.continue();
 
-    // Subtle ambient float in tunnel (cabina stays grounded, guía T & PC have gentle life)
-    const floatAmp = config.assetKind === 'cabina-telefonica' ? 0.015 : 0.055;
+
+    // Weightless motion for the floating sneaker.
+    const floatAmp = 0.16 / 3;
     const ambientBob = Math.sin(elapsed * 1.4 + config.position[2]) * floatAmp * (1 - t);
     const ambientRot = Math.sin(elapsed * 0.9 + config.position[0]) * 0.04 * (1 - t);
 
@@ -180,7 +211,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     // Inspection target position directly in front of camera
     const isMobile = size.width <= 900;
     const offset = isMobile
-      ? [0, 0.42, 0]
+      ? [0, 0.95, 0]
       : config.inspectOffset ?? [-0.6, 0, 0];
 
     math.inspectPos.set(
@@ -191,26 +222,49 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
 
     // Smooth drag rotation
     const ds = dragStateRef.current;
-    ds.currentYaw = THREE.MathUtils.damp(ds.currentYaw, ds.targetYaw, 10, dt);
-    ds.currentPitch = THREE.MathUtils.damp(ds.currentPitch, ds.targetPitch, 10, dt);
-
-    math.inspectBaseQuat.setFromEuler(math.inspectBaseEuler);
+    math.inspectBaseQuat.copy(math.capturedBase);
     math.dragEuler.set(ds.currentPitch, ds.currentYaw, 0, 'YXZ');
     math.dragQuat.setFromEuler(math.dragEuler);
-    math.inspectQuat.copy(math.dragQuat).multiply(math.inspectBaseQuat);
+    math.baseQuat.slerpQuaternions(math.homeQuat,math.inspectBaseQuat,t);
 
     // Blend position, orientation, and scale smoothly
     group.position.lerpVectors(math.homePos, math.inspectPos, t);
-    group.quaternion.slerpQuaternions(math.homeQuat, math.inspectQuat, t);
+    group.quaternion.copy(math.dragQuat).multiply(math.baseQuat);
 
     const homeScale = config.scale * (1 + hw * 0.065);
-    const finalScale = THREE.MathUtils.lerp(homeScale, config.inspectScale, t);
+    const finalScale = THREE.MathUtils.lerp(homeScale, config.inspectScale * (isMobile ? 0.82 : 1), t);
     group.scale.setScalar(finalScale);
 
+    // An off-screen floating product must not keep a stationary corridor awake.
+    // Conservative bounds avoid stopping animation at the screen edges.
+    math.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    math.frustum.setFromProjectionMatrix(math.viewProjection);
+    math.bounds.center.copy(group.position);
+    math.bounds.radius = 2 * finalScale;
+    const productVisible = math.frustum.intersectsSphere(math.bounds);
+    if (t < 1 && productVisible) activity.continue();
+    // The oval stays on the floor; only its inexpensive pose/opacity changes.
+    // No model traversal, rasterization, texture upload, or shadow rendering passes.
+    const shadowVisible = productVisible && t < 0.995;
+    if (floorShadowMeshRef.current) {
+      const shadow = floorShadowMeshRef.current;
+      shadow.visible = shadowVisible;
+      if (shadowVisible) {
+        shadowMotion.update(group.quaternion, math.homePos.y - config.position[1], homeScale, dt);
+        shadow.position.set(config.position[0] + 0.35, -TUNNEL_HEIGHT / 2 + 0.006, config.position[2] - 0.3);
+        shadow.rotation.set(-Math.PI / 2, 0, shadowMotion.angle);
+        shadow.scale.set(shadowMotion.length, shadowMotion.width, 1);
+      }
+    }
+    if (floorShadowRef.current) floorShadowRef.current.opacity = shadowMotion.opacity * (1 - t);
+
+
+
+
     // Update floating hover label coordinates while hovered (throttled to >=2px delta)
-    if (isHoveredRef.current && !anyInspected) {
+    if (isHoveredRef.current && !anyInspected && dragStateRef.current.pointerId===null) {
       math.projVec.copy(group.position);
-      math.projVec.y += config.assetKind === 'cabina-telefonica' ? 1.35 : 0.95;
+      math.projVec.y += 0.95;
       math.projVec.project(camera);
       const sx = Math.round((math.projVec.x * 0.5 + 0.5) * size.width);
       const sy = Math.round((-math.projVec.y * 0.5 + 0.5) * size.height);
@@ -230,24 +284,31 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   });
 
   return (
+    <>
+    <mesh
+      ref={floorShadowMeshRef}
+      position={[config.position[0], -TUNNEL_HEIGHT / 2 + 0.006, config.position[2]]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      raycast={() => {}}
+    >
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial ref={floorShadowRef} map={shadowTexture} transparent opacity={0.3} depthWrite={false} toneMapped={false} />
+    </mesh>
     <group
+      name={`product-${config.id}`}
       ref={groupRef}
       position={config.position}
       rotation={config.rotation}
       scale={config.scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
+      onPointerDown={e=>{e.stopPropagation();beginDrag(e.nativeEvent);}}
       onClick={handleClick}
     >
       <ObjectAssetRenderer config={config} />
 
-      {/* Subtle architectural floor shadow / marker disc beneath floating items */}
-      {!isInspected && config.assetKind === 'guia-t' && (
-        <mesh position={[0, -1.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.45, 0.58, 32]} />
-          <meshBasicMaterial color="#F2B705" transparent opacity={0.42} />
-        </mesh>
-      )}
+
     </group>
+    </>
   );
 };

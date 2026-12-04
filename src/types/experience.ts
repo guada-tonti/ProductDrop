@@ -1,6 +1,6 @@
 export type SurfaceRole = 'left' | 'right' | 'floor' | 'ceiling';
 
-export type ObjectAssetKind = 'guia-t' | 'cabina-telefonica' | 'computadora-90s';
+export type ObjectAssetKind = 'retro-sneaker';
 
 export interface SegmentPalette {
   primaryBg: string;

@@ -1,44 +1,29 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import { useRenderPolicy } from '../../../performance/RenderPolicy';
 import { TunnelObjectConfig } from '../../../types/experience';
-import { CabinaTelefonicaModel } from './CabinaTelefonicaModel';
-import { Computadora90sModel } from './Computadora90sModel';
-import { GuiaTModel } from './GuiaTModel';
+
+export const SNEAKER_MODEL_URL = `${import.meta.env.BASE_URL}models/retro-space-sneaker.glb`;
+useGLTF.preload(SNEAKER_MODEL_URL);
 
 const GltfAsset: React.FC<{ url: string }> = ({ url }) => {
   const { scene } = useGLTF(url);
-  return <primitive object={scene} />;
+  const { activity } = useRenderPolicy();
+  useEffect(() => { activity.wake(); }, [activity, scene]);
+  const { model, scale, offset } = useMemo(() => {
+    // Preserve the imported node transforms, geometry and original PBR materials.
+    const model = scene.clone(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    return { model, scale: 2.8 / Math.max(size.x, size.y, size.z), offset: center.negate() };
+  }, [scene]);
+  return <group scale={scale}><group position={offset}><primitive object={model} dispose={null} /></group></group>;
 };
 
-const ProceduralAsset: React.FC<{ assetKind: TunnelObjectConfig['assetKind'] }> = ({
-  assetKind,
-}) => {
-  switch (assetKind) {
-    case 'guia-t':
-      return <GuiaTModel />;
-    case 'cabina-telefonica':
-      return <CabinaTelefonicaModel />;
-    case 'computadora-90s':
-      return <Computadora90sModel />;
-  }
-};
-
-interface ObjectAssetRendererProps {
-  config: TunnelObjectConfig;
-}
-
-/**
- * Unified 3D asset loader: loads an external GLB/GLTF when `config.modelUrl` is set,
- * otherwise renders the corresponding procedural 90s Buenos Aires 3D model.
- */
-export const ObjectAssetRenderer: React.FC<ObjectAssetRendererProps> = ({ config }) => {
-  if (config.modelUrl) {
-    return (
-      <Suspense fallback={<ProceduralAsset assetKind={config.assetKind} />}>
-        <GltfAsset url={config.modelUrl} />
-      </Suspense>
-    );
-  }
-  return <ProceduralAsset assetKind={config.assetKind} />;
-};
-
+export const ObjectAssetRenderer: React.FC<{ config: TunnelObjectConfig }> = ({ config }) => (
+  <Suspense fallback={null}>
+    <GltfAsset url={config.modelUrl ?? SNEAKER_MODEL_URL} />
+  </Suspense>
+);
