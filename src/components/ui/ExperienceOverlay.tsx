@@ -1,19 +1,24 @@
 import React from 'react';
-import { TUNNEL_OBJECTS, TUNNEL_SEGMENTS } from '../../data/scenes';
+import { COLLECTION_NAV, LAUNCH_CONFIG, stockLabel } from '../../data/launch';
+import { TUNNEL_OBJECTS } from '../../data/scenes';
 import { useExperience } from '../../store/experienceStore';
 
 export const ExperienceOverlay: React.FC = () => {
   const {
-    activeSegmentIndex,
+    launchState, isTransitioning, canExplore, setLaunchState, inspectObject, cameraStateRef,
     scrollProgress,
     hasScrolled,
     inspectedObjectId,
     hoveredObject,
     closeInspection,
-    jumpToSegment,
+    jumpToPosition,
   } = useExperience();
 
-  const activeSegment = TUNNEL_SEGMENTS[activeSegmentIndex] ?? TUNNEL_SEGMENTS[0];
+  const activeModelIndex = COLLECTION_NAV.reduce((nearest, item, index) =>
+    Math.abs(cameraStateRef.current.currentZ - item.cameraZ) < Math.abs(cameraStateRef.current.currentZ - COLLECTION_NAV[nearest].cameraZ) ? index : nearest, 0);
+  const product = TUNNEL_OBJECTS.find(item => item.id === LAUNCH_CONFIG.productId)!;
+  const distance = cameraStateRef.current.currentZ - product.position[2];
+  const showProduct = canExplore && !inspectedObjectId && distance > 2.5 && distance < 15;
   const inspectedObject =
     inspectedObjectId !== null
       ? TUNNEL_OBJECTS.find((item) => item.id === inspectedObjectId) ?? null
@@ -21,34 +26,25 @@ export const ExperienceOverlay: React.FC = () => {
 
   return (
     <>
-      {/* Minimal subordinate HUD */}
-      <div className="hud-layer">
-        <div className="hud-topbar">
-          <div className="hud-brand">
-            <div className="hud-badge">
-              <span className="hud-badge-dot" />
-              <span>BUENOS AIRES · 1990—1999</span>
-            </div>
-          </div>
-
-          <div className="hud-chapter-pill">
-            <span className="hud-chapter-code">{activeSegment.chapterCode}</span>
-            <span>{activeSegment.title}</span>
-            <span style={{ opacity: 0.45 }}>/</span>
-            <span style={{ opacity: 0.78 }}>{activeSegment.subtitle}</span>
-          </div>
+      <header className="launch-header">
+        <div className="launch-brand"><span className="brand-star" aria-hidden="true">✳</span><span>{LAUNCH_CONFIG.collectionName}<small>RETRO FUTURE FOOTWEAR</small></span></div>
+        <div className="launch-state-switch" role="group" aria-label="Launch state">
+          {(['CLOSED','OPEN'] as const).map(state=><button key={state} type="button" aria-pressed={launchState===state} aria-controls="launch-shutter" onClick={()=>setLaunchState(state)}><span className="state-dot"/>{state}</button>)}
         </div>
-
+        <span className="sr-only" role="status">{isTransitioning ? (launchState==='OPEN'?'Opening launch experience':'Closing launch experience') : (canExplore?'Launch open. Explore the tunnel.':'Launch closed. Coming soon.')}</span>
+      </header>
+      {canExplore && <div className="hud-layer">
         <div className="hud-bottom">
-          <div className="hud-rail" aria-label="Capítulos del recorrido">
-            {TUNNEL_SEGMENTS.map((seg) => (
+          <div className="hud-rail" aria-label="Modelos de la colección">
+            {COLLECTION_NAV.map((item, index) => (
               <button
-                key={seg.id}
+                key={item.name}
                 type="button"
-                className={`hud-rail-step ${seg.index === activeSegmentIndex ? 'is-active' : ''}`}
-                onClick={() => jumpToSegment(seg.index)}
+                className={`hud-rail-step ${index === activeModelIndex ? 'is-active' : ''}`}
+                aria-current={index === activeModelIndex ? 'location' : undefined}
+                onClick={() => jumpToPosition(item.cameraZ)}
               >
-                {seg.chapterCode} {seg.title}
+                {item.name}
               </button>
             ))}
             <div className="hud-progress-track" aria-hidden="true">
@@ -65,19 +61,26 @@ export const ExperienceOverlay: React.FC = () => {
               : `RECORRIDO ${Math.round(scrollProgress * 100)}% · ${TUNNEL_OBJECTS.length} OBJETOS`}
           </div>
         </div>
-      </div>
+      </div>}
+
+      {showProduct && <aside className="product-launch-info" aria-label="ORBIT 60 product information">
+        <p className="product-edition">IC26 DROP / FIRST EDITION</p><h2>ORBIT 60</h2>
+        <p className="product-description">Sixties spirit. A future-facing silhouette.</p>
+        <div className="product-stock">{stockLabel(LAUNCH_CONFIG.stock.remaining, LAUNCH_CONFIG.stock.total)}<span>LIMITED RELEASE</span></div>
+        <button type="button" onClick={()=>inspectObject(product.id)}>EXPLORE THE SNEAKER <span aria-hidden="true">↗</span></button>
+      </aside>}
 
       {/* Center subtle scroll prompt on entry screen */}
-      <div className={`scroll-cue ${hasScrolled || inspectedObject ? 'is-hidden' : ''}`}>
+      {canExplore && !hasScrolled && !inspectedObject && <div className="scroll-cue">
         <div className="scroll-cue-pill">
           <span>SCROLLEÁ PARA AVANZAR</span>
           <span>↓</span>
         </div>
         <div className="scroll-cue-line" />
-      </div>
+      </div>}
 
       {/* Hover label near hovered 3D object */}
-      {hoveredObject && !inspectedObject && (
+      {canExplore && hoveredObject && !inspectedObject && (
         <div
           className="hover-tag"
           style={{
@@ -93,7 +96,7 @@ export const ExperienceOverlay: React.FC = () => {
       )}
 
       {/* Contextual Inspection Card */}
-      {inspectedObject && (
+      {canExplore && inspectedObject && (
         <div className="inspect-overlay">
           <aside className="inspect-card" aria-label={inspectedObject.name}>
             <div className="inspect-meta-row">

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { LAUNCH_CONFIG, teaserCamera } from '../../data/launch';
 import { objectGesture } from '../../interaction/objectGesture';
 import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
@@ -9,6 +10,7 @@ export const CameraRig: React.FC = () => {
   const { activity } = useRenderPolicy();
   const { camera, size } = useThree();
   const {
+    launchState, isTransitioning, canExplore,
     cameraStateRef,
     inspectedObjectId,
     nudgeTargetZ,
@@ -18,6 +20,16 @@ export const CameraRig: React.FC = () => {
 
   const pointerNorm = useRef({ x: 0, y: 0 });
   const touchStartY = useRef<number | null>(null);
+
+  const transition = useRef({start: 0, from: new THREE.Vector3(), rotation: new THREE.Euler()});
+  useEffect(() => {
+    pointerNorm.current = {x: 0, y: 0}; touchStartY.current = null;
+    transition.current = {start: performance.now(), from: camera.position.clone(), rotation: camera.rotation.clone()};
+    if (!canExplore && !isTransitioning) {
+      camera.position.set(...teaserCamera(size.width)); camera.rotation.set(0, 0, 0);
+    }
+    activity.wake();
+  }, [launchState, isTransitioning, canExplore, camera, size.width, activity]);
 
   // Responsive FOV adaptation (desktop full-screen first, mobile-ready)
   useEffect(() => {
@@ -31,6 +43,7 @@ export const CameraRig: React.FC = () => {
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
+      if (!canExplore) return;
       e.preventDefault();
       if (inspectedObjectId !== null || objectGesture.owner !== null) return;
       // Scrolling down (positive deltaY) advances deeper (-Z) into the tunnel
@@ -39,6 +52,7 @@ export const CameraRig: React.FC = () => {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!canExplore || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select, button') || e.target.isContentEditable))) return;
       if (e.key === 'Escape' && inspectedObjectId !== null) {
         closeInspection();
         return;
@@ -55,20 +69,20 @@ export const CameraRig: React.FC = () => {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if(objectGesture.owner!==null)return;
+      if(!canExplore || objectGesture.owner!==null)return;
       pointerNorm.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointerNorm.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
 
     const handleTouchStart = (e: TouchEvent) => {
-      if(objectGesture.owner!==null){touchStartY.current=null;return;}
+      if(!canExplore || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (e.touches.length === 1) {
         touchStartY.current = e.touches[0].clientY;
       }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if(objectGesture.owner!==null){touchStartY.current=null;return;}
+      if(!canExplore || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (inspectedObjectId !== null || touchStartY.current === null || e.touches.length !== 1) {
         return;
       }
@@ -97,9 +111,21 @@ export const CameraRig: React.FC = () => {
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [inspectedObjectId, nudgeTargetZ, closeInspection]);
+  }, [canExplore, inspectedObjectId, nudgeTargetZ, closeInspection]);
 
   useFrame((_, rawDelta) => {
+    if (!canExplore) {
+      const target = launchState === 'OPEN' ? [0, 0, 0] : teaserCamera(size.width);
+      if (isTransitioning) {
+        const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : LAUNCH_CONFIG.shutterDurationMs;
+        const t = Math.min(1, (performance.now() - transition.current.start) / duration);
+        const ease = t * t * (3 - 2 * t);
+        camera.position.set(...target as [number, number, number]).lerp(transition.current.from, 1 - ease);
+        camera.rotation.set(transition.current.rotation.x * (1-ease), transition.current.rotation.y * (1-ease), 0);
+        activity.continue();
+      } else { camera.position.set(...teaserCamera(size.width)); camera.rotation.set(0, 0, 0); }
+      return;
+    }
     const dt = Math.min(rawDelta, 0.05);
     const state = cameraStateRef.current;
 

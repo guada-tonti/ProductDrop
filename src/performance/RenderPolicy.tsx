@@ -60,12 +60,13 @@ export const RenderScheduler = () => {
   const gl = useThree(state=>state.gl);
   const clock = useThree(state=>state.clock);
   const experience = useExperience();
+  const exploration = useRef(false); exploration.current = experience.canExplore || experience.isTransitioning;
   const latestOptions = useRef(options); latestOptions.current=options;
   useEffect(()=>{
     const driver=new FrameDriver({now:()=>performance.now(),raf:callback=>requestAnimationFrame(callback),cancelRaf:id=>cancelAnimationFrame(id)},seconds=>advance(seconds,true),latestOptions.current,clock.elapsedTime);
     activity.driver=driver;
     const visibility=()=>{activity.setBlocked(latestOptions.current.hidden&&document.hidden);driver.setInvisible(document.hidden);};
-    const wake=()=>activity.wake();
+    const wake=(event: Event)=>{if(exploration.current || ['resize','pageshow','webglcontextrestored'].includes(event.type))activity.wake();};
     const events=['pointermove','pointerdown','pointerup','pointercancel','wheel','keydown','touchstart','touchmove','touchend','resize','pageshow'];
     events.forEach(event=>window.addEventListener(event,wake,{passive:true}));
     document.addEventListener('visibilitychange',visibility);

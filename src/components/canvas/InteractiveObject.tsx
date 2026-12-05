@@ -30,11 +30,16 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   const dragStateRef = useRef(new DragRotation());
   const { camera, size, gl } = useThree();
   const {
+    canExplore,
     inspectedObjectId,
     inspectObject,
     setHoveredObject,
     cameraStateRef,
   } = useExperience();
+
+  useEffect(() => {
+    if (!canExplore) { dragStateRef.current.stopMotion(); isHoveredRef.current = false; hoverWeightRef.current = 0; }
+  }, [canExplore]);
 
   const isInspected = inspectedObjectId === config.id;
   const anyInspected = inspectedObjectId !== null;
@@ -83,8 +88,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   const setCursor = (cursor: string) => { gl.domElement.style.cursor = cursor; };
 
   const beginDrag = (event: PointerEvent) => {
+    if (!canExplore) return;
     if (!event.isPrimary || event.button !== 0 || objectGesture.owner !== null) return;
-    if (anyInspected && !isInspected) return;
+    if (!canExplore || (anyInspected && !isInspected)) return;
     const ds = dragStateRef.current;
     if (!ds.begin(event.pointerId,event.clientX,event.clientY,event.timeStamp)) return;
     objectGesture.owner = config.id;
@@ -149,10 +155,10 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       document.removeEventListener('visibilitychange',visibility);
       setCursor('');
     };
-  }, [isInspected, anyInspected, config.id, gl, activity, setHoveredObject, cameraStateRef]);
+  }, [canExplore, isInspected, anyInspected, config.id, gl, activity, setHoveredObject, cameraStateRef]);
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
-    if (anyInspected && !isInspected) return;
+    if (!canExplore || (anyInspected && !isInspected)) return;
     e.stopPropagation();
     isHoveredRef.current=true;
     setCursor(dragStateRef.current.pointerId===null?'grab':'grabbing');
@@ -167,7 +173,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   };
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if(anyInspected || dragStateRef.current.dragged || suppressObjectDragClick())return;
+    if(!canExplore || anyInspected || dragStateRef.current.dragged || suppressObjectDragClick())return;
     isHoveredRef.current=false;
     setCursor('grab');
     inspectObject(config.id);
@@ -192,9 +198,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
 
 
     // Weightless motion for the floating sneaker.
-    const floatAmp = 0.16 / 3;
+    const floatAmp = canExplore ? 0.16 / 3 : 0;
     const ambientBob = Math.sin(elapsed * 1.4 + config.position[2]) * floatAmp * (1 - t);
-    const ambientRot = Math.sin(elapsed * 0.9 + config.position[0]) * 0.04 * (1 - t);
+    const ambientRot = (canExplore ? 1 : 0) * Math.sin(elapsed * 0.9 + config.position[0]) * 0.04 * (1 - t);
 
     math.homePos.set(
       config.position[0],
@@ -242,10 +248,10 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     math.bounds.center.copy(group.position);
     math.bounds.radius = 2 * finalScale;
     const productVisible = math.frustum.intersectsSphere(math.bounds);
-    if (t < 1 && productVisible) activity.continue();
+    if (canExplore && t < 1 && productVisible) activity.continue();
     // The oval stays on the floor; only its inexpensive pose/opacity changes.
     // No model traversal, rasterization, texture upload, or shadow rendering passes.
-    const shadowVisible = productVisible && t < 0.995;
+    const shadowVisible = canExplore && productVisible && t < 0.995;
     if (floorShadowMeshRef.current) {
       const shadow = floorShadowMeshRef.current;
       shadow.visible = shadowVisible;

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:render": "node tests/frameDriver.test.mjs",
     "test:interaction": "node tests/dragRotation.test.mjs",
-    "test:shadow": "node tests/ovalShadow.test.mjs"
+    "test:shadow": "node tests/ovalShadow.test.mjs",
+    "test:launch": "node tests/launch.test.mjs"
   },
   "keywords": [],
   "author": "",

@@ -3,21 +3,23 @@ import { Canvas } from '@react-three/fiber';
 import { RenderPolicyProvider, RenderScheduler, RenderComparisonControls } from './performance/RenderPolicy';
 import * as THREE from 'three';
 import { ExperienceScene } from './components/canvas/ExperienceScene';
+import { LaunchShutter } from './components/ui/LaunchShutter';
+import { teaserCamera } from './data/launch';
 import { ExperienceOverlay } from './components/ui/ExperienceOverlay';
 import { ExperienceProvider, useExperience } from './store/experienceStore';
 
 const CanvasViewport: React.FC = () => {
-  const { inspectedObjectId } = useExperience();
+  const { inspectedObjectId, canExplore } = useExperience();
   const isInspecting = inspectedObjectId !== null;
 
   return (
-    <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`}>
+    <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`} style={{pointerEvents: canExplore ? 'auto' : 'none'}} aria-hidden={!canExplore}>
       <Canvas
         style={{ touchAction: 'none' }}
         frameloop="never"
         shadows={false}
         dpr={[1, 2]}
-        camera={{ fov: 58, near: 0.1, far: 160, position: [0, 0, 0] }}
+        camera={{ fov: 58, near: 0.1, far: 160, position: teaserCamera(window.innerWidth) }}
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -62,6 +64,7 @@ export const App: React.FC = () => {
         {fontsReady ? (
           <>
             <CanvasViewport />
+            <LaunchShutter />
             <ExperienceOverlay />
             <RenderComparisonControls />
           </>
@@ -79,7 +82,7 @@ export const App: React.FC = () => {
               letterSpacing: '0.16em',
             }}
           >
-            CARGANDO BUENOS AIRES 90s...
+            CARGANDO IC26 DROP...
           </div>
         )}
       </main>

@@ -122,9 +122,9 @@ export const TUNNEL_SEGMENTS: TunnelSegmentConfig[] = [
 
 export const TUNNEL_OBJECTS: TunnelObjectConfig[] = [
   {
-    id: 'retro-space-sneaker', segmentId: 'moverse', assetKind: 'retro-sneaker',
+    id: 'retro-space-sneaker', segmentId: 'entrada', assetKind: 'retro-sneaker',
     modelUrl: `${import.meta.env.BASE_URL}models/retro-space-sneaker.glb`,
-    name: 'Zapatilla Retro Espacial', shortTag: 'RETRO SPACE · 60s', year: '60s',
+    name: 'ORBIT 60', shortTag: 'IC26 DROP · ORBIT 60', year: '60s',
     category: 'DISEÑO / RETRO ESPACIAL',
     description: 'Una zapatilla inspirada en la era espacial de los años 60: cuero crema, paneles celestes y amarillos, y un arco naranja que recorre los laterales.',
     culturalNote: 'Estrellas azul noche, detalles metálicos y suela naranja completan una silueta retrofuturista. Arrastrá para explorar su volumen desde todos los ángulos.',
@@ -133,7 +133,7 @@ export const TUNNEL_OBJECTS: TunnelObjectConfig[] = [
       { label: 'INSPIRACIÓN', value: 'Era espacial de los años 60' },
       { label: 'DETALLES', value: 'Cordones crema · Estrella · Aletas cromadas' },
     ],
-    position: [0, 0, -30], rotation: [0.28, 0.55, 0.18], scale: 2.028,
+    position: [0, 0, -10], rotation: [0.28, 0.55, 0.18], scale: 2.028,
     inspectScale: 0.9, inspectDistance: 3.8, inspectRotation: [0.28, 0.55, 0.18],
     inspectOffset: [-0.55, 0.05, 0], accentColor: '#f56818',
   },

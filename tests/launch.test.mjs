@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import ts from 'typescript';
+const source = await fs.readFile(new URL('../src/data/launch.ts',import.meta.url),'utf8');
+const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText;
+const {countdownAt,stockLabel,LAUNCH_CONFIG,teaserCamera}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+assert.equal(countdownAt(null,0),null);
+assert.equal(countdownAt('invalid',0),null);
+assert.deepEqual(countdownAt('2027-01-02T01:02:03Z',Date.parse('2027-01-01T00:00:00Z')),[1,1,2,3]);
+assert.deepEqual(countdownAt('2026-01-01T00:00:00Z',Date.now()),[0,0,0,0]);
+assert.equal(stockLabel(24,100),'STOCK 024 / 100');
+assert.equal(stockLabel(-1,100),'STOCK 000 / 100');
+assert.equal(stockLabel(101,100),'STOCK 100 / 100');
+assert.equal(LAUNCH_CONFIG.launchAt,null);
+assert.notDeepEqual(teaserCamera(390),teaserCamera(1280));
+console.log('PASS: unset/invalid/expired launch dates, countdown rollover, stock display and bounds, responsive teaser pose');
