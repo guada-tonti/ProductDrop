@@ -564,3 +564,109 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ba-red);outline
 .launch-state-switch button[aria-pressed=true] .state-dot{background:var(--ba-yellow);border-color:var(--ba-yellow)}
 .state-dot{width:5px;height:5px}
 @media(max-width:900px){.launch-state-switch{padding:4px}.launch-state-switch button{min-height:36px;font-size:9px;padding:7px 9px}}
+
+/* Original brand SVG: solid on the teaser, translucent alongside tunnel navigation. */
+.launch-brand{gap:0;padding:9px 12px;background:var(--ba-blue);border:1.5px solid rgba(243,237,224,.25);line-height:0}
+.launch-brand img{display:block;width:212px;height:auto}
+.launch-header.is-open{top:33px}
+.launch-header.is-open .launch-brand{padding:7px 10px;background:rgba(11,30,70,.78);backdrop-filter:blur(8px)}
+.launch-header.is-open .launch-brand img{width:180px}
+@media(max-width:900px){.launch-header.is-open{top:16px}.launch-brand,.launch-header.is-open .launch-brand{padding:8px 9px}.launch-brand img,.launch-header.is-open .launch-brand img{width:148px}}
+
+/* Match the desktop launch switch to the model navigation's 35.5px height. */
+@media(min-width:901px){.launch-state-switch{height:35.5px;align-self:flex-start}.launch-state-switch button{min-height:0;padding:4px 10px;line-height:14px}}
+
+/* CLOSED reference: a quiet, full-width rolling shutter with outlined collection type. */
+.launch-shutter-minimal{background-color:#1c2a36;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(226,223,205,.045) 30px,rgba(226,223,205,.045) 31px,rgba(0,0,0,.10) 32px);color:#dedbc5}
+.shutter-identity{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:calc(100% - 40px)}
+.shutter-launch-date{font:400 clamp(9px,1.05vw,15px)/1.5 var(--font-mono);letter-spacing:.35em;white-space:nowrap;color:rgba(237,235,219,.82);margin-bottom:-8px;padding-left:.35em}
+.shutter-outline-title{font:400 clamp(150px,14vw,212px)/1.03 var(--font-display);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:.65px rgba(224,221,193,.8);margin:0;font-synthesis:none;transform:scaleX(.82)}
+.shutter-logo{display:block;width:clamp(180px,14vw,212px);height:auto;margin-top:12px;opacity:.9}
+.shutter-countdown{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);display:flex;justify-content:center;white-space:nowrap;color:rgba(237,235,219,.76);font:400 9px/1.5 var(--font-mono);letter-spacing:.3em;font-variant-numeric:tabular-nums}
+.shutter-countdown>span:first-child{margin-right:9px}
+.launch-header:not(.is-open) .launch-brand{visibility:hidden}
+.launch-header:not(.is-open) .launch-state-switch{background:rgba(28,42,54,.6);border-color:rgba(237,235,219,.15)}
+@media(max-width:900px){.shutter-identity{top:47%}.shutter-launch-date{font-size:9px;letter-spacing:.2em;margin-bottom:0}.shutter-outline-title{font-size:clamp(140px,30vw,210px);-webkit-text-stroke:.6px rgba(224,221,193,.8)}.shutter-logo{width:180px;margin-top:20px}.shutter-countdown{bottom:24%;font-size:8px;letter-spacing:.23em}}
+@media(max-height:500px){.shutter-outline-title{font-size:120px}.shutter-logo{width:155px;margin-top:10px}.shutter-identity{top:48%}.shutter-countdown{bottom:12%}}
+
+/* Cursor reveal: two soft CSS masks over the existing, resting WebGL canvas. */
+.launch-shutter-minimal{--reveal-x:50%;--reveal-y:50%;--reveal-radius:clamp(120px,16vw,230px);background:none}
+.launch-shutter-minimal::before{content:'';position:absolute;inset:0;z-index:0;background-color:#1c2a36;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(226,223,205,.045) 30px,rgba(226,223,205,.045) 31px,rgba(0,0,0,.10) 32px);pointer-events:none}
+.launch-shutter-minimal>.shutter-identity,.launch-shutter-minimal>.shutter-countdown{z-index:1}
+.launch-shutter-minimal[data-revealing=true]::before{-webkit-mask-image:radial-gradient(circle var(--reveal-radius) at var(--reveal-x) var(--reveal-y),transparent 0%,rgba(0,0,0,.08) 24%,rgba(0,0,0,.55) 59%,#000 100%);mask-image:radial-gradient(circle var(--reveal-radius) at var(--reveal-x) var(--reveal-y),transparent 0%,rgba(0,0,0,.08) 24%,rgba(0,0,0,.55) 59%,#000 100%)}
+.shutter-reveal-ink{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .12s ease;-webkit-mask-image:radial-gradient(circle var(--reveal-radius) at var(--reveal-x) var(--reveal-y),#000 0%,rgba(0,0,0,.92) 24%,rgba(0,0,0,.45) 59%,transparent 100%);mask-image:radial-gradient(circle var(--reveal-radius) at var(--reveal-x) var(--reveal-y),#000 0%,rgba(0,0,0,.92) 24%,rgba(0,0,0,.45) 59%,transparent 100%)}
+.launch-shutter-minimal[data-revealing=true] .shutter-reveal-ink{opacity:1}
+.shutter-solid-title{display:block;color:#dedbc5;-webkit-text-stroke:.65px #dedbc5}
+.shutter-reveal-ink .shutter-launch-date,.shutter-reveal-ink .shutter-logo{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.shutter-reveal-ink{transition:none}}
+@supports not (mask-image:radial-gradient(black,transparent)){.launch-shutter-minimal[data-revealing=true] .shutter-reveal-ink{display:none}}
+
+/* Finite native interpolation: gentle lag, then an eased arrival; no JS ticker or WebGL wake. */
+@property --reveal-x{syntax:'<length-percentage>';inherits:true;initial-value:50%}
+@property --reveal-y{syntax:'<length-percentage>';inherits:true;initial-value:50%}
+.launch-shutter-minimal[data-revealing=true]{transition:transform 1.2s cubic-bezier(.76,0,.24,1),visibility 0s,--reveal-x 1.15s cubic-bezier(.22,.61,.36,1),--reveal-y 1.15s cubic-bezier(.22,.61,.36,1),--reveal-radius var(--reveal-size-duration,1200ms) cubic-bezier(.22,.61,.36,1)}
+@media(prefers-reduced-motion:reduce){.launch-shutter-minimal[data-revealing=true]{transition-duration:.01ms;transition-delay:0s}}
+
+@property --reveal-radius{syntax:'<length>';inherits:true;initial-value:90px}
+.launch-shutter-minimal{--reveal-radius:90px}
+
+/* Persistent user-controlled shutter audio, above CLOSED and OPEN layers. */
+.sound-toggle{position:fixed;right:26px;bottom:20px;z-index:55;display:grid;place-items:center;width:44px;height:38px;padding:8px;border:1.5px solid rgba(243,237,224,.25);background:rgba(11,30,70,.78);backdrop-filter:blur(8px);color:rgba(243,237,224,.6);cursor:pointer;transition:color .2s ease,background-color .2s ease}
+.sound-toggle:hover{color:var(--ba-cream)}.sound-toggle[aria-pressed=true]{color:var(--ba-cream)}
+@media(max-width:900px){.sound-toggle{right:16px;bottom:14px}}
+
+/* Tunnel branding and navigation are physically behind the rolling shutter. */
+.launch-header.tunnel-header{z-index:10;pointer-events:none}
+.launch-header.launch-controls{justify-content:flex-end}
+
+/* One stable launch switch and a common 16px top edge in both states. */
+.launch-header,.launch-header.is-open{top:16px}
+.hud-rail{top:16px;height:35.5px}
+.launch-header.launch-controls .launch-state-switch{background:rgba(11,30,70,.78);border-color:rgba(243,237,224,.25)}
+@media(min-width:901px) and (max-width:1199px){.hud-rail{top:16px;max-width:calc(100vw - 440px);gap:3px;padding-inline:7px}.hud-rail-step{font-size:8px;padding:4px 5px;letter-spacing:.04em}.hud-progress-track{display:none}}
+
+/* CLOSED uses the softer shutter tone without moving or replacing the switch. */
+.launch-header.launch-controls:not(.is-open) .launch-state-switch{background:rgba(28,42,54,.6);border-color:rgba(237,235,219,.15)}
+.launch-header.launch-controls .launch-state-switch{transition:background-color .35s ease,border-color .35s ease}
+@media(prefers-reduced-motion:reduce){.launch-header.launch-controls .launch-state-switch{transition:none}}
+
+/* Click the existing logo to compare the floating header with the Figma ribbon. */
+.header-style-toggle{appearance:none;cursor:pointer;pointer-events:auto}.header-style-toggle:disabled{cursor:default}
+.ribbon-backplate{position:fixed;top:0;left:0;width:100%;height:55.29px;z-index:9;pointer-events:none;background:#262a33;border-block:1px solid rgba(243,237,224,.25)}
+.ribbon-progress-fill{position:absolute;left:0;right:0;bottom:.29px;height:6px;background:#a93c3c;transform-origin:left center;transition:transform .08s linear}
+.ribbon-ruler{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:535px;max-width:calc(100% - 32px);height:8px;display:flex;align-items:flex-end;justify-content:space-between}
+.ribbon-ruler img{display:block;flex:0 0 auto}
+.is-ribbon .launch-header.tunnel-header{top:9px;left:16px;right:auto;width:212px}
+.is-ribbon .launch-header.tunnel-header .launch-brand{padding:0;border:0;background:none;backdrop-filter:none;box-shadow:none}
+.is-ribbon .launch-header.tunnel-header .launch-brand img{width:212px;height:30px}
+.is-ribbon .launch-header.launch-controls{top:9px;left:auto;right:16px;width:81px}
+.is-ribbon .launch-header.launch-controls .launch-state-switch{width:81px;height:28.117px;min-height:0;padding:0;border:0;background:transparent;backdrop-filter:none;transition:none}
+.is-ribbon .launch-header.launch-controls .launch-state-switch button{display:flex;gap:8px;align-items:center;width:100%;height:28.117px;min-height:0;padding:8px 16px;background:transparent;color:#e3e3e3;font:500 12px/12.117px var(--font-mono);letter-spacing:0;white-space:nowrap}
+.is-ribbon .launch-state-switch .state-dot{width:4px;height:4px;flex-shrink:0;background:rgba(227,227,227,.5);border:0;border-radius:100px}
+.is-ribbon .launch-state-switch .state-dot.is-live{background:#31d264}
+.is-ribbon .hud-rail{top:9px;height:28.117px;gap:0;padding:0;max-width:calc(100vw - 510px);background:transparent;border:0;backdrop-filter:none;white-space:nowrap}
+.is-ribbon .hud-rail-step{padding:8px 16px;font:500 12px/12.117px var(--font-mono);letter-spacing:0;color:rgba(227,227,227,.5);background:transparent}
+.is-ribbon .hud-rail-step:hover,.is-ribbon .hud-rail-step.is-active{color:#e3e3e3;background:transparent;font-weight:500}
+.is-ribbon .hud-progress-track{display:none}
+@media(min-width:901px) and (max-width:1199px){.is-ribbon .hud-rail{max-width:calc(100vw - 450px)}.is-ribbon .hud-rail-step{font-size:10px;padding-inline:8px}}
+@media(max-width:900px){.ribbon-backplate{height:83.29px}.is-ribbon .hud-rail{display:flex;top:43px;left:16px;right:16px;transform:none;width:calc(100% - 32px);max-width:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x}.is-ribbon .hud-rail::-webkit-scrollbar{display:none}.is-ribbon .hud-rail-step{padding-inline:12px;font-size:10px}.is-ribbon .launch-header.tunnel-header{top:9px}.is-ribbon .launch-header.launch-controls{top:9px}}
+@media(prefers-reduced-motion:reduce){.ribbon-progress-fill{transition:none}}
+
+/* Each model owns its centered major tick and nine subdivisions toward the next model. */
+.model-nav-item{display:contents}
+.is-ribbon .hud-rail{--model-nav-width:104px;display:grid;grid-template-columns:repeat(6,var(--model-nav-width));width:calc(6 * var(--model-nav-width));height:45.29px;align-items:stretch}
+.is-ribbon .model-nav-item{display:block;position:relative;width:var(--model-nav-width);height:45.29px}
+.is-ribbon .model-nav-item>.hud-rail-step{width:100%;text-align:center}
+.model-ruler-markers{position:absolute;inset:0;pointer-events:none}
+.model-ruler-major{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:block}
+.model-ruler-between{position:absolute;left:50%;bottom:0;width:100%;height:4px}
+.model-ruler-between img{position:absolute;bottom:0;display:block;transform:translateX(-50%)}
+@media(min-width:901px) and (max-width:1199px){.is-ribbon .hud-rail{--model-nav-width:76px}}
+@media(max-width:900px){.is-ribbon .hud-rail{--model-nav-width:84px;width:calc(100% - 32px);height:39.29px}.is-ribbon .model-nav-item{height:39.29px}}
+
+/* Progress uses measured model-center anchors rather than the overall tunnel percentage. */
+.ribbon-progress-fill{right:auto;transform:none;transition:width .08s linear}
+@media(prefers-reduced-motion:reduce){.ribbon-progress-fill{transition:none}}
+
+.inspect-dismiss{display:grid;place-items:center;min-width:30px;min-height:30px;padding:0 6px;font:22px/1 var(--font-sans);cursor:pointer}
+.inspect-dismiss:hover{background:var(--ba-cream)}

@@ -1,10 +1,11 @@
+import { COLLECTION_NAV } from './launch';
 import { TunnelObjectConfig, TunnelSegmentConfig } from '../types/experience';
 
 export const TUNNEL_WIDTH = 10.4;
 export const TUNNEL_HEIGHT = 6.4;
 
 export const CAMERA_START_Z = 0;
-export const CAMERA_END_Z = -93.5;
+export const CAMERA_END_Z = COLLECTION_NAV[5].zStart - COLLECTION_NAV[5].length + 2.5;
 
 export const PALETTE = {
   deepBlue: '#0B1E46',
@@ -17,112 +18,31 @@ export const PALETTE = {
   slate: '#202B40',
 } as const;
 
-export const TUNNEL_SEGMENTS: TunnelSegmentConfig[] = [
-  {
-    id: 'entrada',
-    index: 0,
-    chapterCode: '00',
-    title: 'ENTRADA',
-    subtitle: 'Buenos Aires · 1990—1999',
-    themeKey: 'entrada',
-    zStart: -4.5,
-    length: 21,
-    palette: {
-      primaryBg: PALETTE.deepBlue,
-      secondaryBg: PALETTE.cream,
-      accentRed: PALETTE.red,
-      accentYellow: PALETTE.yellow,
-      inkLight: PALETTE.brightCream,
-      inkDark: PALETTE.ink,
-      divider: PALETTE.yellow,
-    },
-    ambientColor: '#ffffff',
-  },
-  {
-    id: 'moverse',
-    index: 1,
-    chapterCode: '01',
-    title: 'MOVERSE',
-    subtitle: 'Guía T · Colectivos · Subte',
-    themeKey: 'moverse',
-    zStart: -25.5,
-    length: 24,
-    palette: {
-      primaryBg: PALETTE.cream,
-      secondaryBg: PALETTE.deepBlue,
-      accentRed: PALETTE.red,
-      accentYellow: PALETTE.yellow,
-      inkLight: PALETTE.brightCream,
-      inkDark: PALETTE.deepBlue,
-      divider: PALETTE.red,
-    },
-    ambientColor: '#fff9ee',
-  },
-  {
-    id: 'comunicarse',
-    index: 2,
-    chapterCode: '02',
-    title: 'COMUNICARSE',
-    subtitle: 'Locutorios · Cabinas · Fichas',
-    themeKey: 'comunicarse',
-    zStart: -49.5,
-    length: 24,
-    palette: {
-      primaryBg: PALETTE.royalBlue,
-      secondaryBg: PALETTE.yellow,
-      accentRed: PALETTE.red,
-      accentYellow: PALETTE.yellow,
-      inkLight: PALETTE.cream,
-      inkDark: PALETTE.ink,
-      divider: PALETTE.cream,
-    },
-    ambientColor: '#f5f8ff',
-  },
-  {
-    id: 'conectarse',
-    index: 3,
-    chapterCode: '03',
-    title: 'CONECTARSE',
-    subtitle: 'Monitores CRT · Disquetes · Dial-Up',
-    themeKey: 'conectarse',
-    zStart: -73.5,
-    length: 24,
-    palette: {
-      primaryBg: '#09152E',
-      secondaryBg: PALETTE.cream,
-      accentRed: PALETTE.red,
-      accentYellow: PALETTE.yellow,
-      inkLight: PALETTE.cream,
-      inkDark: PALETTE.ink,
-      divider: PALETTE.red,
-    },
-    ambientColor: '#eef4ff',
-  },
-  {
-    id: 'cierre',
-    index: 4,
-    chapterCode: '04',
-    title: 'CONTINUARÁ',
-    subtitle: 'Videoclub · Cassette · Walkman',
-    themeKey: 'cierre',
-    zStart: -97.5,
-    length: 18,
-    palette: {
-      primaryBg: PALETTE.red,
-      secondaryBg: PALETTE.deepBlue,
-      accentRed: PALETTE.red,
-      accentYellow: PALETTE.yellow,
-      inkLight: PALETTE.cream,
-      inkDark: PALETTE.ink,
-      divider: PALETTE.yellow,
-    },
-    ambientColor: '#fff6f0',
-  },
+const AREA_STYLES = [
+  { background: '#f3ede0', secondary: '#0b1e46', accent: '#c9342c', detail: '#e9b940', light: '#ffffff', subtitle: 'CLASSIC MOTION / 1950s' },
+  { background: '#f3ede0', secondary: '#153b61', accent: '#ed611f', detail: '#68b6d5', light: '#fff9ee', subtitle: 'SPACE AGE / 1960s' },
+  { background: '#edb644', secondary: '#74332d', accent: '#d85a2b', detail: '#f3dfb5', light: '#fff6df', subtitle: 'RHYTHM & FREEDOM / 1970s' },
+  { background: '#142544', secondary: '#f3ede0', accent: '#f14865', detail: '#5ad2d6', light: '#f2f6ff', subtitle: 'ELECTRIC ENERGY / 1980s' },
+  { background: '#e9e4d9', secondary: '#182031', accent: '#ce3232', detail: '#e6c34b', light: '#ffffff', subtitle: 'STREET ATTITUDE / 1990s' },
+  { background: '#101e35', secondary: '#e5f4ee', accent: '#c8f04b', detail: '#81c6db', light: '#eefaff', subtitle: 'DIGITAL FRONTIER / 2000s' },
 ];
+
+export const TUNNEL_SEGMENTS: TunnelSegmentConfig[] = COLLECTION_NAV.map((area, index) => {
+  const style = AREA_STYLES[index];
+  return {
+    id: area.id, index, chapterCode: String(index + 1).padStart(2, '0'),
+    title: area.name, subtitle: style.subtitle, themeKey: 'collection',
+    zStart: area.zStart, length: area.length,
+    palette: { primaryBg: style.background, secondaryBg: style.secondary,
+      accentRed: style.accent, accentYellow: style.detail,
+      inkLight: style.background, inkDark: style.secondary, divider: style.detail },
+    ambientColor: style.light,
+  };
+});
 
 export const TUNNEL_OBJECTS: TunnelObjectConfig[] = [
   {
-    id: 'retro-space-sneaker', segmentId: 'entrada', assetKind: 'retro-sneaker',
+    id: 'retro-space-sneaker', segmentId: 'orbit-60', assetKind: 'retro-sneaker',
     modelUrl: `${import.meta.env.BASE_URL}models/retro-space-sneaker.glb`,
     name: 'ORBIT 60', shortTag: 'IC26 DROP · ORBIT 60', year: '60s',
     category: 'DISEÑO / RETRO ESPACIAL',
@@ -133,7 +53,7 @@ export const TUNNEL_OBJECTS: TunnelObjectConfig[] = [
       { label: 'INSPIRACIÓN', value: 'Era espacial de los años 60' },
       { label: 'DETALLES', value: 'Cordones crema · Estrella · Aletas cromadas' },
     ],
-    position: [0, 0, -10], rotation: [0.28, 0.55, 0.18], scale: 2.028,
+    position: [0, 0, COLLECTION_NAV[1].cameraZ - 7], rotation: [0.28, 0.55, 0.18], scale: 2.028,
     inspectScale: 0.9, inspectDistance: 3.8, inspectRotation: [0.28, 0.55, 0.18],
     inspectOffset: [-0.55, 0.05, 0], accentColor: '#f56818',
   },
@@ -142,7 +62,7 @@ export const TUNNEL_OBJECTS: TunnelObjectConfig[] = [
 export function getSegmentAtZ(z: number): TunnelSegmentConfig {
   for (const seg of TUNNEL_SEGMENTS) {
     const zEnd = seg.zStart - seg.length;
-    if (z <= seg.zStart + 5 && z >= zEnd) {
+    if (z <= seg.zStart && z > zEnd) {
       return seg;
     }
   }

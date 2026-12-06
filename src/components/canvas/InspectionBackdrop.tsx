@@ -7,7 +7,7 @@ import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
 
 /**
- * 3D dimming veil positioned behind the inspected object and in front of the tunnel.
+ * Camera-aligned dimming veil drawn after the corridor and before the inspected product.
  * Lets the inspected 3D object remain razor-sharp and brightly lit while the tunnel fades back.
  */
 export const InspectionBackdrop: React.FC = () => {
@@ -33,7 +33,12 @@ export const InspectionBackdrop: React.FC = () => {
     if (!meshRef.current || !matRef.current) return;
     const opacity = opacityRef.current.value;
     meshRef.current.visible = opacity > 0.005;
-    meshRef.current.position.set(camera.position.x, camera.position.y, camera.position.z - 5.4);
+    const distance = 0.2;
+    const perspective = camera as THREE.PerspectiveCamera;
+    const height = 2 * distance * Math.tan(THREE.MathUtils.degToRad(perspective.getEffectiveFOV()) / 2);
+    meshRef.current.position.set(0, 0, -distance).applyQuaternion(camera.quaternion).add(camera.position);
+    meshRef.current.quaternion.copy(camera.quaternion);
+    meshRef.current.scale.set(height * perspective.aspect * 1.02, height * 1.02, 1);
     matRef.current.opacity = opacity;
   });
 
@@ -44,12 +49,20 @@ export const InspectionBackdrop: React.FC = () => {
   };
 
   return (
-    <mesh ref={meshRef} visible={false} onClick={handleClick}>
-      <planeGeometry args={[28, 18]} />
+    <mesh ref={meshRef} renderOrder={1} frustumCulled={false} visible={false} onClick={handleClick}>
+      <planeGeometry args={[1, 1]} />
       <meshBasicMaterial
         ref={matRef}
         color="#060E22"
-        transparent
+        transparent={false}
+        blending={THREE.CustomBlending}
+        blendSrc={THREE.SrcAlphaFactor}
+        blendDst={THREE.OneMinusSrcAlphaFactor}
+        blendSrcAlpha={THREE.OneFactor}
+        blendDstAlpha={THREE.OneMinusSrcAlphaFactor}
+        depthTest={false}
+        fog={false}
+        toneMapped={false}
         opacity={0}
         depthWrite={false}
       />

@@ -1052,6 +1052,49 @@ function drawCierreSurface(
   }
 }
 
+/** Shared graphic construction with a different period motif and palette in every area. */
+function drawCollectionSurface(ctx: CanvasRenderingContext2D, w: number, h: number, role: SurfaceRole, segment: TunnelSegmentConfig) {
+  const p = segment.palette, i = segment.index;
+  const wall = role === 'left' || role === 'right';
+  ctx.fillStyle = p.primaryBg; ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  const panel = (x: number, y: number, width: number, height: number, color: string) => {ctx.fillStyle=color;ctx.fillRect(x,y,width,height);};
+  if (wall) {
+    panel(w*.53, h*.10, w*.45, h*.80, p.secondaryBg);
+    drawFittedText(ctx, segment.title, w*.035, h*.53, w*.47, `400 ${h*.37}px ${DISPLAY_FONT}`, p.secondaryBg);
+    drawFittedText(ctx, segment.title.split(' ')[1], w*.76, h*.57, w*.39, `400 ${h*.54}px ${DISPLAY_FONT}`, p.primaryBg, 'center');
+    drawFittedText(ctx, segment.subtitle, w*.04, h*.72, w*.45, `600 ${h*.045}px ${MONO_FONT}`, p.secondaryBg);
+  } else {
+    panel(w*.08, h*.13, w*.84, h*.15, p.secondaryBg);
+    drawFittedText(ctx, segment.title, w*.5, h*.235, w*.76, `400 ${w*.16}px ${DISPLAY_FONT}`, p.primaryBg, 'center');
+    panel(w*.08, h*.72, w*.84, h*.09, p.accentRed);
+    drawFittedText(ctx, segment.subtitle, w*.5, h*.777, w*.75, `600 ${w*.032}px ${MONO_FONT}`, p.primaryBg, 'center');
+  }
+  // Motifs are baked into each surface once, never animated or added as meshes.
+  const cx = wall ? w*.25 : w*.5, cy = wall ? h*.85 : h*.49;
+  ctx.strokeStyle=p.accentRed; ctx.fillStyle=p.accentRed; ctx.lineWidth=Math.max(3,w*.005);
+  if (i === 0) {
+    const cell = wall ? h*.06 : w*.055;
+    for(let row=0;row<2;row++)for(let col=0;col<12;col++)if((row+col)%2===0)ctx.fillRect(cx-cell*6+col*cell,cy+row*cell,cell,cell);
+  } else if (i === 1) {
+    ctx.save();ctx.translate(cx,cy);ctx.scale(1,.42);ctx.beginPath();ctx.ellipse(0,0,wall?h*.22:w*.28,wall?h*.13:w*.19,-.3,0,Math.PI*2);ctx.stroke();ctx.restore();
+    const r=wall?h*.065:w*.065;ctx.beginPath();ctx.moveTo(cx-r,cy);ctx.lineTo(cx+r,cy);ctx.moveTo(cx,cy-r*1.8);ctx.lineTo(cx,cy+r*1.8);ctx.stroke();
+  } else if (i === 2) {
+    for(let k=0;k<4;k++){ctx.strokeStyle=k%2?p.accentYellow:p.accentRed;ctx.beginPath();ctx.arc(cx,cy, (wall?h*.055:w*.06)*(k+1),Math.PI,Math.PI*2);ctx.stroke();}
+  } else if (i === 3) {
+    const r=wall?h*.11:w*.18;ctx.beginPath();ctx.moveTo(cx+r*.2,cy-r);ctx.lineTo(cx-r*.4,cy+r*.1);ctx.lineTo(cx+r*.1,cy+r*.1);ctx.lineTo(cx-r*.2,cy+r);ctx.lineTo(cx+r*.5,cy-r*.1);ctx.lineTo(cx,cy-r*.1);ctx.closePath();ctx.fill();
+  } else if (i === 4) {
+    for(let k=0;k<5;k++){ctx.save();ctx.translate(cx+(k-2)*(wall?w*.045:w*.11),cy);ctx.rotate(-.2);ctx.fillRect(-w*.012,-h*.025,w*.025,h*.09);ctx.restore();}
+  } else {
+    const size=wall?h*.045:w*.06;
+    for(let k=0;k<7;k++){ctx.strokeRect(cx+(k-3)*size,cy-size,size*.7,size*.7);ctx.fillRect(cx+(k-3)*size,cy+size*.3,size*.25,size*.25);}
+  }
+  panel(w*.02,h*.025,w*.96,h*.018,p.accentRed);
+  panel(w*.02,h*.95,w*.96,h*.018,p.accentYellow);
+  drawSegmentFrame(ctx,w,h,p.secondaryBg,`IC26 DROP / ${segment.chapterCode}`,segment.title,p.secondaryBg);
+  ctx.restore();
+}
+
 export function createSegmentTextures(segment: TunnelSegmentConfig): Record<SurfaceRole, THREE.CanvasTexture> {
   const wallW = 2048;
   const wallH = 600;
@@ -1065,6 +1108,9 @@ export function createSegmentTextures(segment: TunnelSegmentConfig): Record<Surf
     const h = canvas.height;
 
     switch (segment.themeKey) {
+      case 'collection':
+        drawCollectionSurface(ctx, w, h, role, segment);
+        break;
       case 'entrada':
         drawEntradaSurface(ctx, w, h, role);
         break;
@@ -1110,7 +1156,7 @@ export function createEndPortalTexture(): THREE.CanvasTexture {
   ctx.fillRect(80, 120, w - 160, 110);
   drawFittedText(
     ctx,
-    'RECORRIDO COMPLETADO · PROTOTIPO V1',
+    'IC26 DROP / SIX ERAS · ONE COLLECTION',
     w / 2,
     176,
     w - 220,
@@ -1122,7 +1168,7 @@ export function createEndPortalTexture(): THREE.CanvasTexture {
 
   drawFittedText(
     ctx,
-    'BUENOS AIRES',
+    'IC26 DROP',
     w / 2,
     380,
     w - 160,
@@ -1133,7 +1179,7 @@ export function createEndPortalTexture(): THREE.CanvasTexture {
   );
   drawFittedText(
     ctx,
-    '1990 — 1999',
+    '1950 — 2000',
     w / 2,
     540,
     w - 160,

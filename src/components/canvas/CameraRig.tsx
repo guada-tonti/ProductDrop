@@ -75,6 +75,7 @@ export const CameraRig: React.FC = () => {
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest('.hud-rail')) {touchStartY.current=null;return;}
       if(!canExplore || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (e.touches.length === 1) {
         touchStartY.current = e.touches[0].clientY;
@@ -82,6 +83,7 @@ export const CameraRig: React.FC = () => {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest('.hud-rail')) {touchStartY.current=null;return;}
       if(!canExplore || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (inspectedObjectId !== null || touchStartY.current === null || e.touches.length !== 1) {
         return;
@@ -132,6 +134,7 @@ export const CameraRig: React.FC = () => {
     // Frame-rate independent smooth damping along Z
     const prevZ = state.currentZ;
     state.currentZ = THREE.MathUtils.damp(state.currentZ, state.targetZ, 6.5, dt);
+    if (Math.abs(state.currentZ - state.targetZ) < 0.00001) state.currentZ = state.targetZ;
     state.velocityZ = (state.currentZ - prevZ) / Math.max(dt, 0.0001);
 
     // Subtle spatial parallax tilt (disabled smoothly when inspecting an object)

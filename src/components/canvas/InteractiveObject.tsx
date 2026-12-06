@@ -6,7 +6,7 @@ import { DragRotation } from '../../interaction/DragRotation';
 import { objectGesture, suppressObjectDragClick } from '../../interaction/objectGesture';
 import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
-import { TUNNEL_HEIGHT } from '../../data/scenes';
+import { getSegmentAtZ, TUNNEL_HEIGHT } from '../../data/scenes';
 import { TunnelObjectConfig } from '../../types/experience';
 import { OvalShadowMotion, useOvalShadowTexture } from './OvalProductShadow';
 import { ObjectAssetRenderer } from './models/ObjectAssetRenderer';
@@ -49,6 +49,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     () => ({
       homePos: new THREE.Vector3(),
       inspectPos: new THREE.Vector3(),
+      viewDirection: new THREE.Vector3(),
+      viewToProduct: new THREE.Vector3(),
+      inspectionSizing: {scale: config.scale, depth: config.inspectDistance},
       homeQuat: new THREE.Quaternion(),
       homeEuler: new THREE.Euler(),
       inspectBaseQuat: new THREE.Quaternion(),
@@ -70,6 +73,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     // Capture the currently displayed orientation, including its small ambient tilt.
     // Both modes share the same user rotation; entering detail never resets it.
     if (isInspected && groupRef.current) {
+      camera.getWorldDirection(math.viewDirection);
+      math.inspectionSizing.scale = groupRef.current.scale.x;
+      math.inspectionSizing.depth = Math.max(0.01, math.viewToProduct.copy(groupRef.current.position).sub(camera.position).dot(math.viewDirection));
       const ds = dragStateRef.current;
       ds.stopMotion();
       math.dragEuler.set(ds.currentPitch, ds.currentYaw, 0, 'YXZ');
@@ -83,12 +89,12 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       ease: isInspected ? 'power3.out' : 'power3.inOut',
       onUpdate: activity.wake,
     }));
-  }, [isInspected, activity, math]);
+  }, [isInspected, activity, math, camera]);
 
   const setCursor = (cursor: string) => { gl.domElement.style.cursor = cursor; };
 
   const beginDrag = (event: PointerEvent) => {
-    if (!canExplore) return;
+    if (!canExplore || (!isInspected && getSegmentAtZ(cameraStateRef.current.currentZ).id !== config.segmentId)) return;
     if (!event.isPrimary || event.button !== 0 || objectGesture.owner !== null) return;
     if (!canExplore || (anyInspected && !isInspected)) return;
     const ds = dragStateRef.current;
@@ -158,7 +164,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   }, [canExplore, isInspected, anyInspected, config.id, gl, activity, setHoveredObject, cameraStateRef]);
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
-    if (!canExplore || (anyInspected && !isInspected)) return;
+    if (!canExplore || (anyInspected && !isInspected) || (!isInspected && getSegmentAtZ(cameraStateRef.current.currentZ).id !== config.segmentId)) return;
     e.stopPropagation();
     isHoveredRef.current=true;
     setCursor(dragStateRef.current.pointerId===null?'grab':'grabbing');
@@ -173,7 +179,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   };
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if(!canExplore || anyInspected || dragStateRef.current.dragged || suppressObjectDragClick())return;
+    if(!canExplore || getSegmentAtZ(cameraStateRef.current.currentZ).id !== config.segmentId || anyInspected || dragStateRef.current.dragged || suppressObjectDragClick())return;
     isHoveredRef.current=false;
     setCursor('grab');
     inspectObject(config.id);
@@ -237,8 +243,13 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     group.position.lerpVectors(math.homePos, math.inspectPos, t);
     group.quaternion.copy(math.dragQuat).multiply(math.baseQuat);
 
-    const homeScale = config.scale * (1 + hw * 0.065);
-    const finalScale = THREE.MathUtils.lerp(homeScale, config.inspectScale * (isMobile ? 0.82 : 1), t);
+    // Hover keeps the launch presentation size, so clicking does not capture an enlarged shoe.
+    const homeScale = config.scale;
+    camera.getWorldDirection(math.viewDirection);
+    const displayedDepth = Math.max(0.01, math.viewToProduct.copy(group.position).sub(camera.position).dot(math.viewDirection));
+    const preservedScale = math.inspectionSizing.scale * displayedDepth / math.inspectionSizing.depth;
+    // Preserve angular size throughout approach; no fixed inspection-size jump.
+    const finalScale = isInspected ? preservedScale : THREE.MathUtils.lerp(homeScale, preservedScale, t);
     group.scale.setScalar(finalScale);
 
     // An off-screen floating product must not keep a stationary corridor awake.

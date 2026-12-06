@@ -24,43 +24,79 @@ const Countdown = () => {
     };
   }, [launchState]);
   const values = LAUNCH_CONFIG.launchAt ? countdownAt(LAUNCH_CONFIG.launchAt, now) : countdownAt(new Date(remaining * 1000).toISOString(), 0);
-  return <div className="launch-countdown" aria-label={values ? 'Time until launch' : 'Launch date to be announced'}>
-    <div className="launch-countdown-label">{LAUNCH_CONFIG.launchAt ? 'THE COUNTDOWN IS ON' : 'COUNTDOWN TO THE DROP / PREVIEW'}</div>
-    <div className="countdown-cells">{['DAYS','HRS','MIN','SEC'].map((label,i)=><div key={label}><strong>{values ? String(values[i]).padStart(2,'0') : '—'}</strong><span>{label}</span></div>)}</div>
+  const labels = ['D', 'H', 'M', 'S'];
+  return <div className="shutter-countdown" role="timer" aria-label="Time until launch">
+    <span>OPEN IN </span>
+    {values?.map((value, index) => <span key={labels[index]}>{String(value).padStart(2, '0')}{labels[index]}{index < 3 ? ':' : ''}</span>)}
   </div>;
 };
 
 export const LaunchShutter = () => {
   const {launchState, isTransitioning, completeLaunchTransition} = useExperience();
-  const [feedback, setFeedback] = useState('');
-  const unavailable = launchState === 'OPEN' || isTransitioning;
-  return <section id="launch-shutter" className={`launch-shutter ${launchState === 'OPEN' ? 'is-open' : ''}`} aria-label="IC26 DROP launch teaser" aria-hidden={launchState === 'OPEN'} style={{willChange:isTransitioning?'transform':undefined}} onTransitionEnd={event=>{
-    if(event.target===event.currentTarget && event.propertyName==='transform') completeLaunchTransition(launchState);
+  const shutterRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const shutter = shutterRef.current;
+    if (!shutter || launchState !== 'CLOSED' || isTransitioning) return;
+    // CSS masks reveal the already rendered scene; pointer movement never wakes WebGL.
+    let shrinkTimer: number | undefined;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const restingRadius = () => Math.max(80, Math.min(100, window.innerWidth * 0.075));
+    const hide = () => {
+      clearTimeout(shrinkTimer);
+      delete shutter.dataset.revealing;
+      shutter.style.setProperty('--reveal-radius', `${restingRadius()}px`);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const entering = !shutter.dataset.revealing;
+      const styles = getComputedStyle(shutter);
+      const x = parseFloat(styles.getPropertyValue('--reveal-x'));
+      const y = parseFloat(styles.getPropertyValue('--reveal-y'));
+      const lag = entering ? 0 : Math.hypot(event.clientX - x, event.clientY - y);
+      const base = restingRadius();
+      clearTimeout(shrinkTimer);
+      shutter.style.setProperty('--reveal-size-duration', '650ms');
+      shutter.style.setProperty('--reveal-radius', `${base + (reducedMotion ? 0 : Math.min(35, lag * 0.25))}px`);
+      shutter.style.setProperty('--reveal-x', `${event.clientX}px`);
+      shutter.style.setProperty('--reveal-y', `${event.clientY}px`);
+      // Set the entry position before enabling interpolation, avoiding a flight from center.
+      if (entering) getComputedStyle(shutter).getPropertyValue('--reveal-x');
+      if (!reducedMotion) shrinkTimer = window.setTimeout(() => {
+        shutter.style.setProperty('--reveal-size-duration', '1200ms');
+        shutter.style.setProperty('--reveal-radius', `${base}px`);
+      }, 120);
+      shutter.dataset.revealing = 'true';
+    };
+    const visibility = () => { if (document.hidden) hide(); };
+    window.addEventListener('pointermove', move, {passive: true});
+    document.documentElement.addEventListener('pointerleave', hide);
+    window.addEventListener('blur', hide);
+    window.addEventListener('resize', hide);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      hide();
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', hide);
+      window.removeEventListener('blur', hide);
+      window.removeEventListener('resize', hide);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, [launchState, isTransitioning]);
+  return <section ref={shutterRef} id="launch-shutter" className={`launch-shutter launch-shutter-minimal ${launchState === 'OPEN' ? 'is-open' : ''}`} aria-label="IC26 collection launch" aria-hidden={launchState === 'OPEN'} style={{willChange:isTransitioning?'transform':undefined}} onTransitionEnd={event => {
+    if (event.target === event.currentTarget && event.propertyName === 'transform') completeLaunchTransition(launchState);
   }}>
-    <div className="shutter-graphics" aria-hidden="true">
-      <div className="shutter-marquee"><span>UN NUEVO DROP ESTÁ POR LLEGAR</span><span>IC26 / FIRST EDITION</span><span>EL FUTURO TIENE HISTORIA</span></div>
-      <div className="shutter-side shutter-side-left"><div className="side-caption">BUENOS AIRES / EST. 2026</div><div className="side-word">IC26<br/>DROP</div><div className="side-star">✳</div><div className="side-strip">RETRO / FUTURE / FOOTWEAR</div><div className="side-number">01—100</div></div>
-      <div className="shutter-side shutter-side-right"><div className="side-caption">PREPARATE PARA EL DESPEGUE</div><div className="side-word">NUEVA<br/>ERA</div><div className="side-orbits"><i/><i/><i/></div><div className="side-strip">UNA NUEVA ÓRBITA ↗</div><div className="side-number">COMING SOON</div></div>
+    <div className="shutter-identity">
+      <p className="shutter-launch-date">{LAUNCH_CONFIG.teaserLaunchLabel}</p>
+      <h1 className="shutter-outline-title">IC26</h1>
+      <img className="shutter-logo" src={`${import.meta.env.BASE_URL}brand/logo.svg`} alt="Kampus Footwear" width="212" height="30" />
     </div>
-    <div className="shutter-inner">
-      <div className="launch-copy">
-        <p className="launch-eyebrow"><span className="launch-dot"/> FIRST EDITION / LIMITED RELEASE</p>
-        <h1 aria-label="Coming soon">COMING<br/><span>SOON.</span></h1>
-        <p className="launch-description">Meet <strong>{LAUNCH_CONFIG.collectionName}</strong>. A new collection of retro-future sneakers. Different silhouettes. One shared spirit.</p>
-      <div className="launch-reveal" aria-hidden="true">
-        <div className="reveal-label">{LAUNCH_CONFIG.productName} <span>FIRST LOOK ↘</span></div>
-        <div className="reveal-view"><span className="reveal-cross">+</span><span className="reveal-stamp">UNDER<br/>WRAPS</span></div>
-        <p>THE FUTURE HAS A FAMILIAR SHAPE.</p>
+    <div className="shutter-reveal-ink" aria-hidden="true">
+      <div className="shutter-identity">
+        <p className="shutter-launch-date">{LAUNCH_CONFIG.teaserLaunchLabel}</p>
+        <span className="shutter-outline-title shutter-solid-title">IC26</span>
+        <img className="shutter-logo" src={`${import.meta.env.BASE_URL}brand/logo.svg`} alt="" width="212" height="30" />
       </div>
-        <Countdown/>
-        <form className="waitlist-form" onSubmit={event=>{event.preventDefault();setFeedback('Preview complete. No registration has been sent.');}}>
-          <label htmlFor="waitlist-email">GET THE FIRST SIGNAL.</label>
-          <div className="waitlist-fields"><input id="waitlist-email" name="email" type="email" autoComplete="email" placeholder="Your email address" required disabled={unavailable}/><button type="submit" disabled={unavailable}>JOIN WAITLIST <span aria-hidden="true">↗</span></button></div>
-          <p className="waitlist-note" role="status">{feedback || 'Form preview · Registration opens soon.'}</p>
-        </form>
-      </div>
-
     </div>
-    <div className="shutter-footer"><span>IC26 DROP / BUENOS AIRES</span><span>RETRO FUTURE FOOTWEAR</span><span>EDITION OF {LAUNCH_CONFIG.stock.total}</span></div>
+    <Countdown />
   </section>;
 };

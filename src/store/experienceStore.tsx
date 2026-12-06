@@ -6,7 +6,7 @@ import {
   getSegmentAtZ,
 } from '../data/scenes';
 
-import { LAUNCH_CONFIG, LaunchState } from '../data/launch';
+import { getNavigationPosition, LAUNCH_CONFIG, LaunchState } from '../data/launch';
 
 export interface HoveredObjectInfo {
   id: string;
@@ -29,6 +29,7 @@ interface ExperienceContextValue {
   }>;
   activeSegmentIndex: number;
   scrollProgress: number;
+  navigationPosition: number;
   hasScrolled: boolean;
   inspectedObjectId: string | null;
   hoveredObject: HoveredObjectInfo | null;
@@ -52,6 +53,9 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const [activeSegmentIndex, setActiveSegmentIndex] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [navigationPosition, setNavigationPosition] = useState(() => getNavigationPosition(CAMERA_START_Z));
+  const lastNavigationPosition = useRef(getNavigationPosition(CAMERA_START_Z));
+  const pendingNavigationIndex = useRef<number | null>(null);
   const [hasScrolled, setHasScrolled] = useState(false);
   const [inspectedObjectId, setInspectedObjectId] = useState<string | null>(null);
   const [hoveredObject, setHoveredObject] = useState<HoveredObjectInfo | null>(null);
@@ -65,6 +69,7 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const setLaunchState = useCallback((next: LaunchState) => {
     if (launchRef.current === next) return;
     launchRef.current = next;
+    pendingNavigationIndex.current = null;
     explorationRef.current = false;
     setInspectedObjectId(null); setHoveredObject(null);
     cameraStateRef.current.targetZ = cameraStateRef.current.currentZ;
@@ -75,6 +80,9 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (expected === 'OPEN') {
       cameraStateRef.current = {targetZ: 0, currentZ: 0, velocityZ: 0};
       setHasScrolled(false);
+      setActiveSegmentIndex(0); lastSyncedSegment.current = 0;
+      const position = getNavigationPosition(CAMERA_START_Z);
+      lastNavigationPosition.current = position; setNavigationPosition(position);
     }
     setTransitioning(false);
   }, []);
@@ -91,6 +99,7 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const nudgeTargetZ = useCallback(
     (deltaZ: number) => {
       if (!explorationRef.current || inspectedObjectId !== null) return;
+      pendingNavigationIndex.current = null;
       const next = Math.max(
         CAMERA_END_Z,
         Math.min(CAMERA_START_Z, cameraStateRef.current.targetZ + deltaZ)
@@ -118,6 +127,9 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setInspectedObjectId(null);
     setHoveredObject(null);
     cameraStateRef.current.targetZ = Math.max(CAMERA_END_Z, Math.min(CAMERA_START_Z, z));
+    const segment = getSegmentAtZ(cameraStateRef.current.targetZ);
+    pendingNavigationIndex.current = segment.index;
+    lastSyncedSegment.current = segment.index; setActiveSegmentIndex(segment.index);
     if (Math.abs(z - CAMERA_START_Z) > 0.35) setHasScrolled(true);
   }, []);
 
@@ -129,12 +141,10 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       const seg = TUNNEL_SEGMENTS[segmentIndex];
       if (!seg) return;
-      // Position camera cleanly near the beginning of the selected segment
-      const desiredZ =
-        segmentIndex === 0
-          ? CAMERA_START_Z
-          : Math.max(CAMERA_END_Z, Math.min(CAMERA_START_Z, seg.zStart + 2.5));
+      const desiredZ = seg.zStart;
       cameraStateRef.current.targetZ = desiredZ;
+      pendingNavigationIndex.current = segmentIndex;
+      lastSyncedSegment.current = segmentIndex; setActiveSegmentIndex(segmentIndex);
       if (segmentIndex > 0) setHasScrolled(true);
     },
     [inspectedObjectId]
@@ -150,7 +160,17 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setScrollProgress(roundedProgress);
     }
 
-    const seg = getSegmentAtZ(currentZ - 9.5);
+    const position = getNavigationPosition(currentZ);
+    if (Math.abs(position - lastNavigationPosition.current) > 0.001 || (Number.isInteger(position) && position !== lastNavigationPosition.current)) {
+      lastNavigationPosition.current = position; setNavigationPosition(position);
+    }
+    const pending = pendingNavigationIndex.current;
+    if (pending !== null) {
+      const destination = TUNNEL_SEGMENTS[pending].zStart;
+      if (Math.abs(cameraStateRef.current.targetZ - destination) > 0.00001 || Math.abs(currentZ - destination) < 0.00001) pendingNavigationIndex.current = null;
+      else return;
+    }
+    const seg = getSegmentAtZ(currentZ);
     if (seg.index !== lastSyncedSegment.current) {
       lastSyncedSegment.current = seg.index;
       setActiveSegmentIndex(seg.index);
@@ -163,6 +183,7 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       cameraStateRef,
       activeSegmentIndex,
       scrollProgress,
+      navigationPosition,
       hasScrolled,
       inspectedObjectId,
       hoveredObject,
@@ -178,6 +199,7 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       launchState, isTransitioning, canExplore, setLaunchState, completeLaunchTransition,
       activeSegmentIndex,
       scrollProgress,
+      navigationPosition,
       hasScrolled,
       inspectedObjectId,
       hoveredObject,

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import ts from 'typescript';
+const source=await fs.readFile(new URL('../src/audio/ShutterSound.ts',import.meta.url),'utf8');
+const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText;
+const {ShutterSound}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const clips=[];
+const audio=new ShutterSound('/preview/',url=>{const clip={url,currentTime:0,playing:false,plays:0,load(){},pause(){this.playing=false;},play(){this.playing=true;this.plays++;return Promise.resolve();},removeAttribute(){this.removed=true;}};clips.push(clip);return clip;});
+audio.play('OPEN');assert.equal(clips.length,0,'muted by default; no assets loaded');
+assert.equal(audio.toggle(),true);assert.equal(clips.length,2);assert.equal(clips[0].url,'/preview/audio/shutter-open.wav');
+audio.play('OPEN');assert.equal(clips[0].playing,true);audio.play('CLOSED');assert.equal(clips[0].playing,false);assert.equal(clips[1].playing,true);
+audio.stop();assert.ok(clips.every(c=>!c.playing));audio.play('OPEN');audio.toggle();assert.ok(clips.every(c=>!c.playing));const played=clips[0].plays;audio.play('OPEN');assert.equal(clips[0].plays,played);
+audio.dispose();assert.ok(clips.every(c=>c.removed));
+console.log('PASS: default mute, lazy preload, correct clips, rapid reversal, hidden stop, mute cancellation, disposal');

@@ -1,12 +1,40 @@
-import React from 'react';
-import { COLLECTION_NAV, LAUNCH_CONFIG, stockLabel } from '../../data/launch';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ShutterSound } from '../../audio/ShutterSound';
+import { COLLECTION_NAV } from '../../data/launch';
 import { TUNNEL_OBJECTS } from '../../data/scenes';
 import { useExperience } from '../../store/experienceStore';
 
 export const ExperienceOverlay: React.FC = () => {
+  const [shutterSound] = useState(() => new ShutterSound(import.meta.env.BASE_URL));
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [ribbonHeader, setRibbonHeader] = useState(false);
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const [rulerGeometry, setRulerGeometry] = useState({first: 0, step: 0});
+  useLayoutEffect(() => {
+    const nav = navigationRef.current;
+    if (!nav || !ribbonHeader) return;
+    const measure = () => {
+      const markers = nav.querySelectorAll('.model-ruler-major');
+      if (markers.length < 2) return;
+      const first = markers[0].getBoundingClientRect(), last = markers[markers.length - 1].getBoundingClientRect();
+      const x = first.left + first.width / 2, step = (last.left + last.width / 2 - x) / (markers.length - 1);
+      setRulerGeometry(previous => previous.first === x && previous.step === step ? previous : {first: x, step});
+    };
+    const observer = new ResizeObserver(measure); observer.observe(nav);
+    window.addEventListener('resize', measure); nav.addEventListener('scroll', measure, {passive:true});
+    measure();
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); nav.removeEventListener('scroll', measure); };
+  }, [ribbonHeader]);
+  useEffect(() => {
+    const visibility = () => { if (document.hidden) shutterSound.stop(); };
+    document.addEventListener('visibilitychange', visibility);
+    return () => { document.removeEventListener('visibilitychange', visibility); shutterSound.dispose(); };
+  }, [shutterSound]);
   const {
-    launchState, isTransitioning, canExplore, setLaunchState, inspectObject, cameraStateRef,
+    launchState, isTransitioning, canExplore, setLaunchState,
+    activeSegmentIndex,
     scrollProgress,
+    navigationPosition,
     hasScrolled,
     inspectedObjectId,
     hoveredObject,
@@ -14,31 +42,34 @@ export const ExperienceOverlay: React.FC = () => {
     jumpToPosition,
   } = useExperience();
 
-  const activeModelIndex = COLLECTION_NAV.reduce((nearest, item, index) =>
-    Math.abs(cameraStateRef.current.currentZ - item.cameraZ) < Math.abs(cameraStateRef.current.currentZ - COLLECTION_NAV[nearest].cameraZ) ? index : nearest, 0);
-  const product = TUNNEL_OBJECTS.find(item => item.id === LAUNCH_CONFIG.productId)!;
-  const distance = cameraStateRef.current.currentZ - product.position[2];
-  const showProduct = canExplore && !inspectedObjectId && distance > 2.5 && distance < 15;
+  const activeModelIndex = activeSegmentIndex;
   const inspectedObject =
     inspectedObjectId !== null
       ? TUNNEL_OBJECTS.find((item) => item.id === inspectedObjectId) ?? null
       : null;
 
   return (
-    <>
-      <header className="launch-header">
-        <div className="launch-brand"><span className="brand-star" aria-hidden="true">✳</span><span>{LAUNCH_CONFIG.collectionName}<small>RETRO FUTURE FOOTWEAR</small></span></div>
+    <div className={`experience-overlay ${ribbonHeader ? 'is-ribbon' : ''}`}>
+      {ribbonHeader && <div className="ribbon-backplate" aria-hidden="true">
+        <div className="ribbon-progress-fill" style={{width:`${Math.max(0, rulerGeometry.first + navigationPosition * rulerGeometry.step)}px`}} />
+
+      </div>}
+      <div className="launch-header tunnel-header is-open" aria-hidden={!canExplore}>
+        <button type="button" className="launch-brand header-style-toggle" disabled={!canExplore} aria-label="Cambiar estilo del header" aria-pressed={ribbonHeader} title={ribbonHeader ? 'Volver al header flotante' : 'Probar header de barra continua'} onClick={()=>setRibbonHeader(value=>!value)}><img src={`${import.meta.env.BASE_URL}brand/logo.svg`} alt="Kampus" width="212" height="30" /></button>
+      </div>
+      <header className={`launch-header launch-controls ${launchState === 'OPEN' ? 'is-open' : ''}`}>
         <div className="launch-state-switch" role="group" aria-label="Launch state">
-          {(['CLOSED','OPEN'] as const).map(state=><button key={state} type="button" aria-pressed={launchState===state} aria-controls="launch-shutter" onClick={()=>setLaunchState(state)}><span className="state-dot"/>{state}</button>)}
+          {ribbonHeader ? <button type="button" aria-label={launchState==='OPEN'?'Cerrar persiana':'Abrir persiana'} aria-controls="launch-shutter" onClick={()=>{const next=launchState==='OPEN'?'CLOSED':'OPEN';shutterSound.play(next);setLaunchState(next);}}><span className={`state-dot ${launchState==='OPEN'?'is-live':''}`}/>{launchState}</button> : (['CLOSED','OPEN'] as const).map(state=><button key={state} type="button" aria-pressed={launchState===state} aria-controls="launch-shutter" onClick={()=>{if (launchState !== state) {shutterSound.play(state);setLaunchState(state);}}}><span className="state-dot"/>{state}</button>)}
         </div>
         <span className="sr-only" role="status">{isTransitioning ? (launchState==='OPEN'?'Opening launch experience':'Closing launch experience') : (canExplore?'Launch open. Explore the tunnel.':'Launch closed. Coming soon.')}</span>
       </header>
-      {canExplore && <div className="hud-layer">
+      <div className="hud-layer" aria-hidden={!canExplore}>
         <div className="hud-bottom">
-          <div className="hud-rail" aria-label="Modelos de la colección">
+          <div ref={navigationRef} className="hud-rail" aria-label="Modelos de la colección">
             {COLLECTION_NAV.map((item, index) => (
+              <div className="model-nav-item" key={item.name}>
               <button
-                key={item.name}
+                disabled={!canExplore}
                 type="button"
                 className={`hud-rail-step ${index === activeModelIndex ? 'is-active' : ''}`}
                 aria-current={index === activeModelIndex ? 'location' : undefined}
@@ -46,6 +77,11 @@ export const ExperienceOverlay: React.FC = () => {
               >
                 {item.name}
               </button>
+              {ribbonHeader && <span className="model-ruler-markers" aria-hidden="true">
+                <img className="model-ruler-major" src={`${import.meta.env.BASE_URL}brand/header-tick-8.svg`} alt="" width="1" height="8" />
+                {index < COLLECTION_NAV.length - 1 && <span className="model-ruler-between">{Array.from({length:9},(_,tick)=><img key={tick} src={`${import.meta.env.BASE_URL}brand/header-tick-4.svg`} alt="" width="1" height="4" style={{left:`${(tick+1)*10}%`}} />)}</span>}
+              </span>}
+              </div>
             ))}
             <div className="hud-progress-track" aria-hidden="true">
               <div
@@ -55,20 +91,16 @@ export const ExperienceOverlay: React.FC = () => {
             </div>
           </div>
 
-          <div className="hud-object-counter">
-            {inspectedObject
-              ? 'MODO INSPECCIÓN · ESC PARA SALIR'
-              : `RECORRIDO ${Math.round(scrollProgress * 100)}% · ${TUNNEL_OBJECTS.length} OBJETOS`}
-          </div>
-        </div>
-      </div>}
 
-      {showProduct && <aside className="product-launch-info" aria-label="ORBIT 60 product information">
-        <p className="product-edition">IC26 DROP / FIRST EDITION</p><h2>ORBIT 60</h2>
-        <p className="product-description">Sixties spirit. A future-facing silhouette.</p>
-        <div className="product-stock">{stockLabel(LAUNCH_CONFIG.stock.remaining, LAUNCH_CONFIG.stock.total)}<span>LIMITED RELEASE</span></div>
-        <button type="button" onClick={()=>inspectObject(product.id)}>EXPLORE THE SNEAKER <span aria-hidden="true">↗</span></button>
-      </aside>}
+        </div>
+      </div>
+
+      <button className="sound-toggle" type="button" aria-label={soundEnabled ? 'Desactivar sonido' : 'Activar sonido'} aria-pressed={soundEnabled} title={soundEnabled ? 'Sonido activado' : 'Sonido desactivado'} onClick={()=>setSoundEnabled(shutterSound.toggle())}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+          {soundEnabled ? <><path d="M15 8a6 6 0 0 1 0 8"/><path d="M18 5a10 10 0 0 1 0 14"/></> : <><path d="m16 9 5 6"/><path d="m21 9-5 6"/></>}
+        </svg>
+      </button>
 
       {/* Center subtle scroll prompt on entry screen */}
       {canExplore && !hasScrolled && !inspectedObject && <div className="scroll-cue">
@@ -101,7 +133,7 @@ export const ExperienceOverlay: React.FC = () => {
           <aside className="inspect-card" aria-label={inspectedObject.name}>
             <div className="inspect-meta-row">
               <span className="inspect-category">{inspectedObject.category}</span>
-              <span className="inspect-year">{inspectedObject.year}</span>
+              <button type="button" className="inspect-year inspect-dismiss" aria-label="Cerrar detalle" title="Cerrar detalle" onClick={closeInspection}>×</button>
             </div>
 
             <h2 className="inspect-title">{inspectedObject.name}</h2>
@@ -132,7 +164,7 @@ export const ExperienceOverlay: React.FC = () => {
           </aside>
         </div>
       )}
-    </>
+    </div>
   );
 };
 

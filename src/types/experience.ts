@@ -18,7 +18,7 @@ export interface TunnelSegmentConfig {
   chapterCode: string;
   title: string;
   subtitle: string;
-  themeKey: 'entrada' | 'moverse' | 'comunicarse' | 'conectarse' | 'cierre';
+  themeKey: 'collection' | 'entrada' | 'moverse' | 'comunicarse' | 'conectarse' | 'cierre';
   zStart: number; // Closer to camera (more positive)
   length: number; // Extends toward -Z: zEnd = zStart - length
   palette: SegmentPalette;
