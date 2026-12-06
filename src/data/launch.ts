@@ -33,6 +33,9 @@ export const COLLECTION_NAV = [
   cameraZ: COLLECTION_START_Z - index * COLLECTION_AREA_LENGTH,
 }));
 
+/** Opening shares the first navigation anchor; the scroll limit remains further back. */
+export const LAUNCH_ENTRY_Z = COLLECTION_NAV[0].cameraZ;
+
 /** Piecewise position in model intervals: every area entrance is an exact integer anchor. */
 export function getNavigationPosition(z: number): number {
   const last = COLLECTION_NAV.length - 1;

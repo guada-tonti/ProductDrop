@@ -1,6 +1,6 @@
 export type SurfaceRole = 'left' | 'right' | 'floor' | 'ceiling';
 
-export type ObjectAssetKind = 'retro-sneaker';
+export type ObjectAssetKind = 'retro-sneaker' | 'product-image';
 
 export interface SegmentPalette {
   primaryBg: string;
@@ -31,6 +31,7 @@ export interface TunnelObjectConfig {
   assetKind: ObjectAssetKind;
   /** Optional GLB/GLTF model path to swap in instead of the procedural 3D model */
   modelUrl?: string;
+  imageUrl?: string;
   name: string;
   shortTag: string;
   year: string;

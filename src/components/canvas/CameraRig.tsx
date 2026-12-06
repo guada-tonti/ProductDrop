@@ -1,16 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { LAUNCH_CONFIG, teaserCamera } from '../../data/launch';
+import { LAUNCH_CONFIG, LAUNCH_ENTRY_Z, teaserCamera } from '../../data/launch';
+import {useWall} from '../../interaction/signWall';
 import { objectGesture } from '../../interaction/objectGesture';
 import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
 
 export const CameraRig: React.FC = () => {
   const { activity } = useRenderPolicy();
+  const {open:wallOpen}=useWall();
   const { camera, size } = useThree();
   const {
-    launchState, isTransitioning, canExplore,
+    launchState, isTransitioning, canExplore, campaignPhotoOpen,
     cameraStateRef,
     inspectedObjectId,
     nudgeTargetZ,
@@ -21,15 +23,15 @@ export const CameraRig: React.FC = () => {
   const pointerNorm = useRef({ x: 0, y: 0 });
   const touchStartY = useRef<number | null>(null);
 
-  const transition = useRef({start: 0, from: new THREE.Vector3(), rotation: new THREE.Euler()});
+  const transition = useRef({start: 0, from: new THREE.Vector3(), rotation: new THREE.Euler(), opening: false});
   useEffect(() => {
     pointerNorm.current = {x: 0, y: 0}; touchStartY.current = null;
-    transition.current = {start: performance.now(), from: camera.position.clone(), rotation: camera.rotation.clone()};
+    transition.current = {start: performance.now(), from: camera.position.clone(), rotation: camera.rotation.clone(), opening: launchState === 'OPEN'};
     if (!canExplore && !isTransitioning) {
       camera.position.set(...teaserCamera(size.width)); camera.rotation.set(0, 0, 0);
     }
     activity.wake();
-  }, [launchState, isTransitioning, canExplore, camera, size.width, activity]);
+  }, [launchState, camera, size.width, activity]);
 
   // Responsive FOV adaptation (desktop full-screen first, mobile-ready)
   useEffect(() => {
@@ -43,7 +45,7 @@ export const CameraRig: React.FC = () => {
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
-      if (!canExplore) return;
+      if (!canExplore || campaignPhotoOpen || wallOpen) return;
       e.preventDefault();
       if (inspectedObjectId !== null || objectGesture.owner !== null) return;
       // Scrolling down (positive deltaY) advances deeper (-Z) into the tunnel
@@ -52,7 +54,7 @@ export const CameraRig: React.FC = () => {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!canExplore || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select, button') || e.target.isContentEditable))) return;
+      if (!canExplore || campaignPhotoOpen || wallOpen || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select, button') || e.target.isContentEditable))) return;
       if (e.key === 'Escape' && inspectedObjectId !== null) {
         closeInspection();
         return;
@@ -69,14 +71,14 @@ export const CameraRig: React.FC = () => {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if(!canExplore || objectGesture.owner!==null)return;
+      if(!canExplore || campaignPhotoOpen || wallOpen || objectGesture.owner!==null)return;
       pointerNorm.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointerNorm.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
 
     const handleTouchStart = (e: TouchEvent) => {
       if (e.target instanceof Element && e.target.closest('.hud-rail')) {touchStartY.current=null;return;}
-      if(!canExplore || objectGesture.owner!==null){touchStartY.current=null;return;}
+      if(!canExplore || campaignPhotoOpen || wallOpen || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (e.touches.length === 1) {
         touchStartY.current = e.touches[0].clientY;
       }
@@ -84,7 +86,7 @@ export const CameraRig: React.FC = () => {
 
     const handleTouchMove = (e: TouchEvent) => {
       if (e.target instanceof Element && e.target.closest('.hud-rail')) {touchStartY.current=null;return;}
-      if(!canExplore || objectGesture.owner!==null){touchStartY.current=null;return;}
+      if(!canExplore || campaignPhotoOpen || wallOpen || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (inspectedObjectId !== null || touchStartY.current === null || e.touches.length !== 1) {
         return;
       }
@@ -113,11 +115,36 @@ export const CameraRig: React.FC = () => {
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [canExplore, inspectedObjectId, nudgeTargetZ, closeInspection]);
+  }, [canExplore, campaignPhotoOpen, wallOpen, inspectedObjectId, nudgeTargetZ, closeInspection]);
 
   useFrame((_, rawDelta) => {
+    if(campaignPhotoOpen||wallOpen)return;
+    // Continue the camera's landing after the shutter clears, on the existing frame driver.
+    const opening = transition.current;
+    if (opening.opening) {
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const t = reducedMotion ? 1 : Math.min(1, (performance.now() - opening.start) / 3270);
+      const smooth = (v: number) => v * v * v * (v * (v * 6 - 15) + 10);
+      // Keep the initial retreat at 1.47s, then give the return 1.8s to settle.
+      const turn = 1470 / 3270;
+      const landing = (v: number) => 1 - Math.pow(1 - v, 5) * (1 + 5 * v);
+      const overshootZ = LAUNCH_ENTRY_Z + 1.25;
+      const z = t < turn
+        ? THREE.MathUtils.lerp(opening.from.z, overshootZ, smooth(t / turn))
+        : THREE.MathUtils.lerp(overshootZ, LAUNCH_ENTRY_Z, landing((t - turn) / (1 - turn)));
+      const settle = smooth(t);
+      camera.position.set(opening.from.x * (1 - settle), opening.from.y * (1 - settle), z);
+      camera.rotation.set(opening.rotation.x * (1 - settle), opening.rotation.y * (1 - settle), 0);
+      cameraStateRef.current.currentZ = z;
+      cameraStateRef.current.velocityZ = 0;
+      if (t < 1 && cameraStateRef.current.targetZ === LAUNCH_ENTRY_Z) {
+        activity.continue();
+        return;
+      }
+      opening.opening = false;
+    }
     if (!canExplore) {
-      const target = launchState === 'OPEN' ? [0, 0, 0] : teaserCamera(size.width);
+      const target = launchState === 'OPEN' ? [0, 0, LAUNCH_ENTRY_Z] : teaserCamera(size.width);
       if (isTransitioning) {
         const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : LAUNCH_CONFIG.shutterDurationMs;
         const t = Math.min(1, (performance.now() - transition.current.start) / duration);

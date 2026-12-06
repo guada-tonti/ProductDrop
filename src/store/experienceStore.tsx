@@ -6,7 +6,9 @@ import {
   getSegmentAtZ,
 } from '../data/scenes';
 
-import { getNavigationPosition, LAUNCH_CONFIG, LaunchState } from '../data/launch';
+import { CAMPAIGN_PHOTOS } from '../data/campaignPhoto';
+import { TunnelDesign } from '../data/tunnelDesigns';
+import { getNavigationPosition, LAUNCH_CONFIG, LAUNCH_ENTRY_Z, LaunchState } from '../data/launch';
 
 export interface HoveredObjectInfo {
   id: string;
@@ -16,6 +18,18 @@ export interface HoveredObjectInfo {
 }
 
 interface ExperienceContextValue {
+  campaignPhotoOpen: boolean;
+  campaignPhotoIndex: number;
+  openCampaignPhoto: (index?:number) => void;
+  closeCampaignPhoto: () => void;
+  artDirection: TunnelDesign;
+  setArtDirection: (design:TunnelDesign) => void;
+  ribbonHeader: boolean;
+  toggleHeader: () => void;
+  threeDEnabled: boolean;
+  toggleThreeD: () => void;
+  tunnelShine: boolean;
+  toggleTunnelShine: () => void;
   launchState: LaunchState;
   isTransitioning: boolean;
   canExplore: boolean;
@@ -46,15 +60,33 @@ const ExperienceContext = createContext<ExperienceContextValue | null>(null);
 
 export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const cameraStateRef = useRef({
-    targetZ: CAMERA_START_Z,
-    currentZ: CAMERA_START_Z,
+    targetZ: LAUNCH_ENTRY_Z,
+    currentZ: LAUNCH_ENTRY_Z,
     velocityZ: 0,
   });
 
+  const [campaignPhotoOpen, setCampaignPhotoOpen] = useState(false);
+  const [campaignPhotoIndex,setCampaignPhotoIndex] = useState(0);
+  const openCampaignPhoto = useCallback((index=0) => {
+    if(!explorationRef.current)return;
+    setCampaignPhotoIndex(CAMPAIGN_PHOTOS[index] ? index : 0);
+    cameraStateRef.current.targetZ=cameraStateRef.current.currentZ;
+    setInspectedObjectId(null);setHoveredObject(null);setCampaignPhotoOpen(true);
+  },[]);
+  const closeCampaignPhoto = useCallback(() => setCampaignPhotoOpen(false),[]);
+
+  const [artDirection, setArtDirection] = useState<TunnelDesign>('campaign');
+  const [ribbonHeader, setRibbonHeader] = useState(false);
+  const toggleHeader = useCallback(() => setRibbonHeader(value => !value), []);
+  const [threeDEnabled, setThreeDEnabled] = useState(false);
+  const toggleThreeD = useCallback(() => setThreeDEnabled(value => !value), []);
+  const [tunnelShine, setTunnelShine] = useState(true);
+  const toggleTunnelShine = useCallback(() => setTunnelShine(value => !value), []);
+
   const [activeSegmentIndex, setActiveSegmentIndex] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [navigationPosition, setNavigationPosition] = useState(() => getNavigationPosition(CAMERA_START_Z));
-  const lastNavigationPosition = useRef(getNavigationPosition(CAMERA_START_Z));
+  const [navigationPosition, setNavigationPosition] = useState(() => getNavigationPosition(LAUNCH_ENTRY_Z));
+  const lastNavigationPosition = useRef(getNavigationPosition(LAUNCH_ENTRY_Z));
   const pendingNavigationIndex = useRef<number | null>(null);
   const [hasScrolled, setHasScrolled] = useState(false);
   const [inspectedObjectId, setInspectedObjectId] = useState<string | null>(null);
@@ -68,20 +100,26 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   explorationRef.current = canExplore;
   const setLaunchState = useCallback((next: LaunchState) => {
     if (launchRef.current === next) return;
+    // Play synchronously inside the originating click, key or wheel event.
+    window.dispatchEvent(new CustomEvent('kampus:shutter-change', {detail: next}));
     launchRef.current = next;
     pendingNavigationIndex.current = null;
     explorationRef.current = false;
-    setInspectedObjectId(null); setHoveredObject(null);
-    cameraStateRef.current.targetZ = cameraStateRef.current.currentZ;
+    setInspectedObjectId(null); setHoveredObject(null); setCampaignPhotoOpen(false);
+    if (next === 'OPEN') {
+      // Make the first product resident during the shutter animation, before it is revealed.
+      cameraStateRef.current = {targetZ: LAUNCH_ENTRY_Z, currentZ: LAUNCH_ENTRY_Z, velocityZ: 0};
+      setActiveSegmentIndex(0);
+    } else cameraStateRef.current.targetZ = cameraStateRef.current.currentZ;
     setDesiredState(next); setTransitioning(true);
   }, []);
   const completeLaunchTransition = useCallback((expected: LaunchState) => {
     if (launchRef.current !== expected) return;
     if (expected === 'OPEN') {
-      cameraStateRef.current = {targetZ: 0, currentZ: 0, velocityZ: 0};
+      cameraStateRef.current = {targetZ: LAUNCH_ENTRY_Z, currentZ: LAUNCH_ENTRY_Z, velocityZ: 0};
       setHasScrolled(false);
       setActiveSegmentIndex(0); lastSyncedSegment.current = 0;
-      const position = getNavigationPosition(CAMERA_START_Z);
+      const position = getNavigationPosition(LAUNCH_ENTRY_Z);
       lastNavigationPosition.current = position; setNavigationPosition(position);
     }
     setTransitioning(false);
@@ -179,6 +217,8 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const value = useMemo<ExperienceContextValue>(
     () => ({
+      campaignPhotoOpen, campaignPhotoIndex, openCampaignPhoto, closeCampaignPhoto,
+      artDirection, setArtDirection, ribbonHeader, toggleHeader, tunnelShine, toggleTunnelShine, threeDEnabled, toggleThreeD,
       launchState, isTransitioning, canExplore, setLaunchState, completeLaunchTransition,
       cameraStateRef,
       activeSegmentIndex,
@@ -196,6 +236,8 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       nudgeTargetZ,
     }),
     [
+      campaignPhotoOpen, campaignPhotoIndex, openCampaignPhoto, closeCampaignPhoto,
+      artDirection, setArtDirection, ribbonHeader, toggleHeader, tunnelShine, toggleTunnelShine, threeDEnabled, toggleThreeD,
       launchState, isTransitioning, canExplore, setLaunchState, completeLaunchTransition,
       activeSegmentIndex,
       scrollProgress,

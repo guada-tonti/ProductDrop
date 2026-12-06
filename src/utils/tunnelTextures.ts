@@ -1095,7 +1095,7 @@ function drawCollectionSurface(ctx: CanvasRenderingContext2D, w: number, h: numb
   ctx.restore();
 }
 
-export function createSegmentTextures(segment: TunnelSegmentConfig): Record<SurfaceRole, THREE.CanvasTexture> {
+export function createSegmentTextures(segment: TunnelSegmentConfig, paletteForRole?: (role:SurfaceRole) => TunnelSegmentConfig['palette']): Record<SurfaceRole, THREE.CanvasTexture> {
   const wallW = 2048;
   const wallH = 600;
   const floorW = 1024;
@@ -1109,7 +1109,7 @@ export function createSegmentTextures(segment: TunnelSegmentConfig): Record<Surf
 
     switch (segment.themeKey) {
       case 'collection':
-        drawCollectionSurface(ctx, w, h, role, segment);
+        drawCollectionSurface(ctx, w, h, role, paletteForRole ? {...segment, palette:paletteForRole(role)} : segment);
         break;
       case 'entrada':
         drawEntradaSurface(ctx, w, h, role);
@@ -1142,73 +1142,17 @@ export function createSegmentTextures(segment: TunnelSegmentConfig): Record<Surf
 /** Back portal wall at the very end of the tunnel */
 export function createEndPortalTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(1280, 780);
-  const w = canvas.width;
-  const h = canvas.height;
-
-  ctx.fillStyle = PALETTE.deepBlue;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.strokeStyle = PALETTE.yellow;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(26, 26, w - 52, h - 52);
-
-  ctx.fillStyle = PALETTE.red;
-  ctx.fillRect(80, 120, w - 160, 110);
-  drawFittedText(
-    ctx,
-    'IC26 DROP / SIX ERAS · ONE COLLECTION',
-    w / 2,
-    176,
-    w - 220,
-    `600 30px ${MONO_FONT}`,
-    PALETTE.brightCream,
-    'center',
-    'middle'
-  );
-
-  drawFittedText(
-    ctx,
-    'IC26 DROP',
-    w / 2,
-    380,
-    w - 160,
-    `400 170px ${DISPLAY_FONT}`,
-    PALETTE.cream,
-    'center',
-    'middle'
-  );
-  drawFittedText(
-    ctx,
-    '1950 — 2000',
-    w / 2,
-    540,
-    w - 160,
-    `400 140px ${DISPLAY_FONT}`,
-    PALETTE.yellow,
-    'center',
-    'middle'
-  );
-  drawFittedText(
-    ctx,
-    'DESLIZÁ HACIA ARRIBA PARA VOLVER AL INICIO',
-    w / 2,
-    675,
-    w - 160,
-    `600 24px ${MONO_FONT}`,
-    PALETTE.cream,
-    'center',
-    'middle'
-  );
-
+  ctx.fillStyle = '#172938';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   return finalizeTexture(canvas);
 }
 
 /** Front entry collar texture (z = +5 to -4.5) so peripheral edges never expose void */
-export function createCollarTexture(): THREE.CanvasTexture {
+export function createCollarTexture(background:string=PALETTE.deepBlue, rule:string=PALETTE.yellow): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(512, 512);
-  ctx.fillStyle = PALETTE.deepBlue;
+  ctx.fillStyle = background;
   ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = PALETTE.yellow;
+  ctx.strokeStyle = rule;
   ctx.lineWidth = 6;
   ctx.strokeRect(12, 12, 488, 488);
   return finalizeTexture(canvas);

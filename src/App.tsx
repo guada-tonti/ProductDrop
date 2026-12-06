@@ -1,3 +1,4 @@
+import {SignWallEditor} from './components/ui/SignWallEditor';
 import React, { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { RenderPolicyProvider, RenderScheduler, RenderComparisonControls } from './performance/RenderPolicy';
@@ -5,6 +6,7 @@ import * as THREE from 'three';
 import { ExperienceScene } from './components/canvas/ExperienceScene';
 import { LaunchShutter } from './components/ui/LaunchShutter';
 import { teaserCamera } from './data/launch';
+import { CampaignPhotoGallery } from './components/ui/CampaignPhotoGallery';
 import { ExperienceOverlay } from './components/ui/ExperienceOverlay';
 import { ExperienceProvider, useExperience } from './store/experienceStore';
 
@@ -41,7 +43,14 @@ export const App: React.FC = () => {
     const loadFonts = async () => {
       try {
         await Promise.all([
+          document.fonts.load('400 42px "Kampus Permanent Marker"'),
+          document.fonts.load('400 42px "Kampus JR Hand"'),
+          document.fonts.load('400 42px "Kampus Rock Salt"'),
           document.fonts.load('400 120px "Anton"'),
+          document.fonts.load('400 120px "Antonio"'),
+          document.fonts.load('400 20px "Kampus DIN"'),
+          document.fonts.load('500 14px "Kampus DIN"'),
+          document.fonts.load('400 120px "Bowlby One SC"'),
           document.fonts.load('600 32px "Space Grotesk"'),
           document.fonts.load('600 28px "IBM Plex Mono"'),
         ]);
@@ -66,6 +75,8 @@ export const App: React.FC = () => {
             <CanvasViewport />
             <LaunchShutter />
             <ExperienceOverlay />
+            <CampaignPhotoGallery />
+            <SignWallEditor />
             <RenderComparisonControls />
           </>
         ) : (

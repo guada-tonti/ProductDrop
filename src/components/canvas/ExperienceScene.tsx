@@ -8,6 +8,9 @@ import { ProductStudioEnvironment } from './ProductStudioEnvironment';
 import { CameraRig } from './CameraRig';
 import { InspectionBackdrop } from './InspectionBackdrop';
 import { InteractiveObject } from './InteractiveObject';
+import { CruiserCampaignPoster } from './CruiserCampaignPoster';
+import { CollectionProducts } from './CollectionProducts';
+import { ShoeboxStacks } from './ShoeboxStacks';
 import { TunnelCorridor } from './TunnelCorridor';
 
 const TravelingLightRig: React.FC = () => {
@@ -63,6 +66,9 @@ export const ExperienceScene: React.FC = () => {
       <ProductStudioEnvironment />
 
       <TunnelCorridor />
+      <CollectionProducts />
+      <ShoeboxStacks />
+      <CruiserCampaignPoster />
 
       {/* 3D Dimming plane between tunnel and inspected hero object */}
       <InspectionBackdrop />

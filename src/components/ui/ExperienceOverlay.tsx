@@ -1,13 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { TunnelDesignControls } from './TunnelDesignControls';
 import { ShutterSound } from '../../audio/ShutterSound';
 import { COLLECTION_NAV } from '../../data/launch';
+import { CAMPAIGN_PRODUCTS } from '../../data/campaign';
 import { TUNNEL_OBJECTS } from '../../data/scenes';
 import { useExperience } from '../../store/experienceStore';
 
 export const ExperienceOverlay: React.FC = () => {
-  const [shutterSound] = useState(() => new ShutterSound(import.meta.env.BASE_URL));
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [ribbonHeader, setRibbonHeader] = useState(false);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const [shutterSound] = useState(() => new ShutterSound(import.meta.env.BASE_URL, undefined, setSoundBlocked));
+  const [soundEnabled, setSoundEnabled] = useState(shutterSound.enabled);
+  const { ribbonHeader, toggleHeader, threeDEnabled } = useExperience();
   const navigationRef = useRef<HTMLDivElement>(null);
   const [rulerGeometry, setRulerGeometry] = useState({first: 0, step: 0});
   useLayoutEffect(() => {
@@ -35,17 +38,21 @@ export const ExperienceOverlay: React.FC = () => {
     activeSegmentIndex,
     scrollProgress,
     navigationPosition,
-    hasScrolled,
     inspectedObjectId,
-    hoveredObject,
     closeInspection,
     jumpToPosition,
   } = useExperience();
 
+  useEffect(() => {
+    const play = (event: Event) => shutterSound.play((event as CustomEvent<'OPEN' | 'CLOSED'>).detail);
+    window.addEventListener('kampus:shutter-change', play);
+    return () => window.removeEventListener('kampus:shutter-change', play);
+  }, [shutterSound]);
+
   const activeModelIndex = activeSegmentIndex;
   const inspectedObject =
     inspectedObjectId !== null
-      ? TUNNEL_OBJECTS.find((item) => item.id === inspectedObjectId) ?? null
+      ? [...TUNNEL_OBJECTS, ...CAMPAIGN_PRODUCTS].find((item) => item.id === inspectedObjectId) ?? null
       : null;
 
   return (
@@ -55,11 +62,11 @@ export const ExperienceOverlay: React.FC = () => {
 
       </div>}
       <div className="launch-header tunnel-header is-open" aria-hidden={!canExplore}>
-        <button type="button" className="launch-brand header-style-toggle" disabled={!canExplore} aria-label="Cambiar estilo del header" aria-pressed={ribbonHeader} title={ribbonHeader ? 'Volver al header flotante' : 'Probar header de barra continua'} onClick={()=>setRibbonHeader(value=>!value)}><img src={`${import.meta.env.BASE_URL}brand/logo.svg`} alt="Kampus" width="212" height="30" /></button>
+        <button type="button" className="launch-brand header-style-toggle" disabled={!canExplore} aria-label="Cambiar estilo del header" aria-pressed={ribbonHeader} title={ribbonHeader ? 'Volver al header flotante' : 'Probar header de barra continua'} onClick={toggleHeader}><img src={`${import.meta.env.BASE_URL}brand/logo.svg`} alt="Kampus" width="212" height="30" /></button>
       </div>
       <header className={`launch-header launch-controls ${launchState === 'OPEN' ? 'is-open' : ''}`}>
         <div className="launch-state-switch" role="group" aria-label="Launch state">
-          {ribbonHeader ? <button type="button" aria-label={launchState==='OPEN'?'Cerrar persiana':'Abrir persiana'} aria-controls="launch-shutter" onClick={()=>{const next=launchState==='OPEN'?'CLOSED':'OPEN';shutterSound.play(next);setLaunchState(next);}}><span className={`state-dot ${launchState==='OPEN'?'is-live':''}`}/>{launchState}</button> : (['CLOSED','OPEN'] as const).map(state=><button key={state} type="button" aria-pressed={launchState===state} aria-controls="launch-shutter" onClick={()=>{if (launchState !== state) {shutterSound.play(state);setLaunchState(state);}}}><span className="state-dot"/>{state}</button>)}
+          {ribbonHeader ? <button type="button" aria-label={launchState==='OPEN'?'Cerrar persiana':'Abrir persiana'} aria-controls="launch-shutter" onClick={()=>{const next=launchState==='OPEN'?'CLOSED':'OPEN';setLaunchState(next);}}><span className={`state-dot ${launchState==='OPEN'?'is-live':''}`}/>{launchState}</button> : (['CLOSED','OPEN'] as const).map(state=><button key={state} type="button" aria-pressed={launchState===state} aria-controls="launch-shutter" onClick={()=>{if (launchState !== state) {setLaunchState(state);}}}><span className="state-dot"/>{state}</button>)}
         </div>
         <span className="sr-only" role="status">{isTransitioning ? (launchState==='OPEN'?'Opening launch experience':'Closing launch experience') : (canExplore?'Launch open. Explore the tunnel.':'Launch closed. Coming soon.')}</span>
       </header>
@@ -95,37 +102,19 @@ export const ExperienceOverlay: React.FC = () => {
         </div>
       </div>
 
-      <button className="sound-toggle" type="button" aria-label={soundEnabled ? 'Desactivar sonido' : 'Activar sonido'} aria-pressed={soundEnabled} title={soundEnabled ? 'Sonido activado' : 'Sonido desactivado'} onClick={()=>setSoundEnabled(shutterSound.toggle())}>
+      <TunnelDesignControls />
+      <button className="sound-toggle" type="button" aria-label={soundBlocked ? 'Habilitar sonido con un clic' : soundEnabled ? 'Desactivar sonido' : 'Activar sonido'} aria-pressed={soundEnabled} title={soundBlocked ? 'El navegador requiere un clic para habilitar el sonido' : soundEnabled ? 'Sonido activado' : 'Sonido desactivado'} onClick={()=>{if(soundBlocked){shutterSound.play(launchState);}else{setSoundEnabled(shutterSound.toggle());}}}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
           {soundEnabled ? <><path d="M15 8a6 6 0 0 1 0 8"/><path d="M18 5a10 10 0 0 1 0 14"/></> : <><path d="m16 9 5 6"/><path d="m21 9-5 6"/></>}
         </svg>
       </button>
 
-      {/* Center subtle scroll prompt on entry screen */}
-      {canExplore && !hasScrolled && !inspectedObject && <div className="scroll-cue">
-        <div className="scroll-cue-pill">
-          <span>SCROLLEÁ PARA AVANZAR</span>
-          <span>↓</span>
-        </div>
-        <div className="scroll-cue-line" />
+      {/* Persistent scroll hint while exploring the tunnel */}
+      {canExplore && !inspectedObject && <div className="scroll-cue">
+        <div className="scroll-cue-line" aria-hidden="true" />
+        <span className="scroll-cue-label">SCROLL TO EXPLORE</span>
       </div>}
-
-      {/* Hover label near hovered 3D object */}
-      {canExplore && hoveredObject && !inspectedObject && (
-        <div
-          className="hover-tag"
-          style={{
-            left: `${hoveredObject.screenX}px`,
-            top: `${hoveredObject.screenY}px`,
-          }}
-        >
-          <div className="hover-tag-card">
-            <span>{hoveredObject.label}</span>
-            <span className="hover-tag-action">· VER</span>
-          </div>
-        </div>
-      )}
 
       {/* Contextual Inspection Card */}
       {canExplore && inspectedObject && (
@@ -152,7 +141,7 @@ export const ExperienceOverlay: React.FC = () => {
             </div>
 
             <div className="inspect-actions">
-              <span className="inspect-rotate-hint">↻ Arrastrá para rotar en 3D</span>
+              <span className="inspect-rotate-hint">↻ {(!threeDEnabled || !inspectedObject.modelUrl) ? 'Arrastrá para explorar' : 'Arrastrá para rotar en 3D'}</span>
               <button
                 type="button"
                 className="inspect-close-btn"

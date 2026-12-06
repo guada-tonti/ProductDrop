@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import ts from 'typescript';
+const load=async file=>{
+ const source=await fs.readFile(new URL(file,import.meta.url),'utf8');
+ const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText.replace("from 'three'",`from '${import.meta.resolve('three')}'`);
+ return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+};
+const {keepCampaignPhoto}=await load('../src/utils/photoResidency.ts');
+assert.ok(keepCampaignPhoto(0,-74));assert.ok(!keepCampaignPhoto(0,-75));
+assert.ok(keepCampaignPhoto(0,7));assert.ok(!keepCampaignPhoto(0,9));
+const photos=Array.from({length:6},(_,i)=>[9,18.25,21].map(d=>-4.5-i*36-d)).flat();
+let peak=0;
+for(let z=0;z>=-218;z-=.25)peak=Math.max(peak,photos.filter(p=>keepCampaignPhoto(z,p)).length);
+assert.ok(peak<9,`resident photo bound: ${peak}`);
+let inFlight=0,maxInFlight=0;const fetched=[],disposed=[];
+globalThis.Image=class{async decode(){await new Promise(r=>setTimeout(r,5));}};
+globalThis.fetch=async(url,{signal})=>{
+ fetched.push(url);inFlight++;maxInFlight=Math.max(maxInFlight,inFlight);
+ await new Promise(r=>setTimeout(r,10));inFlight--;signal.throwIfAborted();
+ return {ok:true,blob:async()=>new Blob(['image'])};
+};
+const {queueTexture}=await load('../src/utils/progressiveTextures.ts');
+const completed=[];
+const done=url=>texture=>{completed.push(url);texture.addEventListener('dispose',()=>disposed.push(url));texture.dispose();};
+queueTexture('first',1,done('first'));
+const cancel=queueTexture('stale',0,done('stale'));cancel();
+queueTexture('far',100,done('far'));queueTexture('near',2,done('near'));
+await new Promise(r=>setTimeout(r,200));
+assert.equal(maxInFlight,1);assert.deepEqual(fetched,['first','near','far']);
+assert.deepEqual(completed,['first','near','far']);assert.equal(disposed.length,3);
+const abort=queueTexture('aborted',0,done('aborted'));abort();
+await new Promise(r=>setTimeout(r,50));assert.ok(!completed.includes('aborted'));
+console.log(`PASS: fog coverage, backward retention, max ${peak} resident photos (previously 9), serial loading, priority, cancellation and disposal`);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import * as THREE from 'three';
@@ -9,6 +9,8 @@ import { useExperience } from '../../store/experienceStore';
 import { getSegmentAtZ, TUNNEL_HEIGHT } from '../../data/scenes';
 import { TunnelObjectConfig } from '../../types/experience';
 import { OvalShadowMotion, useOvalShadowTexture } from './OvalProductShadow';
+import { ProductImage } from './models/ProductImage';
+import { InteractionMarker } from './InteractionMarker';
 import { ObjectAssetRenderer } from './models/ObjectAssetRenderer';
 
 interface InteractiveObjectProps {
@@ -25,12 +27,13 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   const animRef = useRef({ progress: 0 });
   const hoverWeightRef = useRef(0);
   const isHoveredRef = useRef(false);
-  const lastScreenPosRef = useRef({ x: -9999, y: -9999 });
+  const [markerHovered,setMarkerHovered] = useState(false);
+  const [markerDragging,setMarkerDragging] = useState(false);
 
   const dragStateRef = useRef(new DragRotation());
   const { camera, size, gl } = useThree();
   const {
-    canExplore,
+    canExplore, campaignPhotoOpen, threeDEnabled,
     inspectedObjectId,
     inspectObject,
     setHoveredObject,
@@ -38,9 +41,11 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
   } = useExperience();
 
   useEffect(() => {
-    if (!canExplore) { dragStateRef.current.stopMotion(); isHoveredRef.current = false; hoverWeightRef.current = 0; }
-  }, [canExplore]);
+    if (!canExplore || campaignPhotoOpen) { dragStateRef.current.stopMotion(); isHoveredRef.current = false; hoverWeightRef.current = 0; setMarkerHovered(false); setMarkerDragging(false); }
+  }, [canExplore, campaignPhotoOpen]);
 
+  // A single product wrapper switches only its asset, preserving interaction state.
+  const imageAsset = Boolean(config.imageUrl) && !(threeDEnabled && config.modelUrl);
   const isInspected = inspectedObjectId === config.id;
   const anyInspected = inspectedObjectId !== null;
 
@@ -60,7 +65,6 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       baseQuat: new THREE.Quaternion(),
       dragQuat: new THREE.Quaternion(),
       dragEuler: new THREE.Euler(0, 0, 0, 'YXZ'),
-      projVec: new THREE.Vector3(),
       frustum: new THREE.Frustum(),
       viewProjection: new THREE.Matrix4(),
       bounds: new THREE.Sphere(new THREE.Vector3(), 2),
@@ -83,6 +87,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       math.capturedBase.copy(math.inverseDrag).multiply(groupRef.current.quaternion);
     }
     isHoveredRef.current = false;
+    setMarkerHovered(false);
     return activity.track(gsap.to(animRef.current, {
       progress: isInspected ? 1 : 0,
       duration: isInspected ? 0.78 : 0.68,
@@ -99,6 +104,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     if (!canExplore || (anyInspected && !isInspected)) return;
     const ds = dragStateRef.current;
     if (!ds.begin(event.pointerId,event.clientX,event.clientY,event.timeStamp)) return;
+    setMarkerDragging(true); setMarkerHovered(false);
     objectGesture.owner = config.id;
     objectGesture.pointerId = event.pointerId;
     objectGesture.suppressClickUntil = 0;
@@ -118,6 +124,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       if (dragged || cancelled) objectGesture.suppressClickUntil = performance.now()+1000;
       if (cancelled) ds.stopMotion();
       objectGesture.owner=null;objectGesture.pointerId=null;
+      setMarkerDragging(false); setMarkerHovered(isHoveredRef.current&&!cancelled);
       try { if(gl.domElement.hasPointerCapture(id))gl.domElement.releasePointerCapture(id); } catch { /* Capture already released. */ }
       setCursor(isInspected || isHoveredRef.current ? 'grab' : '');
       activity.wake();
@@ -167,13 +174,14 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     if (!canExplore || (anyInspected && !isInspected) || (!isInspected && getSegmentAtZ(cameraStateRef.current.currentZ).id !== config.segmentId)) return;
     e.stopPropagation();
     isHoveredRef.current=true;
+    setMarkerHovered(true);
     setCursor(dragStateRef.current.pointerId===null?'grab':'grabbing');
     activity.wake();
   };
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     isHoveredRef.current=false;
-    lastScreenPosRef.current={x:-9999,y:-9999};
+    setMarkerHovered(false);
     if(dragStateRef.current.pointerId===null)setCursor(isInspected?'grab':'');
     setHoveredObject(null);activity.wake();
   };
@@ -187,7 +195,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
 
   useFrame((state, rawDelta) => {
     const group = groupRef.current;
-    if (!group) return;
+    if (!group || campaignPhotoOpen) return;
 
     const dt = Math.min(rawDelta, 0.05);
     const t = animRef.current.progress;
@@ -204,9 +212,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
 
 
     // Weightless motion for the floating sneaker.
-    const floatAmp = canExplore ? 0.16 / 3 : 0;
+    const floatAmp = canExplore && !campaignPhotoOpen ? 0.16 / 3 : 0;
     const ambientBob = Math.sin(elapsed * 1.4 + config.position[2]) * floatAmp * (1 - t);
-    const ambientRot = (canExplore ? 1 : 0) * Math.sin(elapsed * 0.9 + config.position[0]) * 0.04 * (1 - t);
+    const ambientRot = (canExplore && !campaignPhotoOpen ? 1 : 0) * Math.sin(elapsed * 0.9 + config.position[0]) * 0.04 * (1 - t);
 
     math.homePos.set(
       config.position[0],
@@ -214,9 +222,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       config.position[2]
     );
     math.homeEuler.set(
-      config.rotation[0],
-      config.rotation[1] + ambientRot + hw * 0.16,
-      config.rotation[2]
+      imageAsset ? 0 : config.rotation[0],
+      (imageAsset ? 0 : config.rotation[1]) + ambientRot + hw * 0.16,
+      imageAsset ? 0 : config.rotation[2]
     );
     math.homeQuat.setFromEuler(math.homeEuler);
 
@@ -259,10 +267,10 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     math.bounds.center.copy(group.position);
     math.bounds.radius = 2 * finalScale;
     const productVisible = math.frustum.intersectsSphere(math.bounds);
-    if (canExplore && t < 1 && productVisible) activity.continue();
+    if (canExplore && !campaignPhotoOpen && t < 1 && productVisible) activity.continue();
     // The oval stays on the floor; only its inexpensive pose/opacity changes.
     // No model traversal, rasterization, texture upload, or shadow rendering passes.
-    const shadowVisible = canExplore && productVisible && t < 0.995;
+    const shadowVisible = !imageAsset && canExplore && productVisible && t < 0.995;
     if (floorShadowMeshRef.current) {
       const shadow = floorShadowMeshRef.current;
       shadow.visible = shadowVisible;
@@ -278,26 +286,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
 
 
 
-    // Update floating hover label coordinates while hovered (throttled to >=2px delta)
-    if (isHoveredRef.current && !anyInspected && dragStateRef.current.pointerId===null) {
-      math.projVec.copy(group.position);
-      math.projVec.y += 0.95;
-      math.projVec.project(camera);
-      const sx = Math.round((math.projVec.x * 0.5 + 0.5) * size.width);
-      const sy = Math.round((-math.projVec.y * 0.5 + 0.5) * size.height);
-      if (
-        Math.abs(sx - lastScreenPosRef.current.x) >= 2 ||
-        Math.abs(sy - lastScreenPosRef.current.y) >= 2
-      ) {
-        lastScreenPosRef.current = { x: sx, y: sy };
-        setHoveredObject({
-          id: config.id,
-          label: config.shortTag,
-          screenX: sx,
-          screenY: sy,
-        });
-      }
-    }
+
   });
 
   return (
@@ -322,7 +311,10 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
       onPointerDown={e=>{e.stopPropagation();beginDrag(e.nativeEvent);}}
       onClick={handleClick}
     >
-      <ObjectAssetRenderer config={config} />
+      {imageAsset && config.imageUrl ? <ProductImage url={config.imageUrl} inspected={isInspected} /> : <ObjectAssetRenderer config={config} />}
+      {canExplore && !campaignPhotoOpen && !anyInspected && !markerDragging && getSegmentAtZ(cameraStateRef.current.currentZ).id===config.segmentId &&
+        <InteractionMarker action="VIEW DETAIL" name={config.name} position={[0,-.75,.12]} hovered={markerHovered}
+          onActivate={()=>{if(getSegmentAtZ(cameraStateRef.current.currentZ).id===config.segmentId)inspectObject(config.id);}}/>}
 
 
     </group>

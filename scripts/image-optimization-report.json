@@ -1,0 +1,170 @@
+[
+  {
+    "file": "editorial/cruiser-50-campaign.png",
+    "original": 2300610,
+    "optimized": 1559010,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/cruiser-50-diner.png",
+    "original": 2355932,
+    "optimized": 1593612,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/cruiser-50-motel.png",
+    "original": 2726393,
+    "optimized": 1825468,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/cyber-00-couple.png",
+    "original": 2771925,
+    "optimized": 1893498,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/cyber-00-store.png",
+    "original": 2873147,
+    "optimized": 1995888,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/cyber-00-woman.png",
+    "original": 2840510,
+    "optimized": 1896670,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/groove-70-couple.png",
+    "original": 3118401,
+    "optimized": 1984022,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/groove-70-man.png",
+    "original": 2431130,
+    "optimized": 1649812,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/groove-70-woman.png",
+    "original": 2780808,
+    "optimized": 1802854,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/orbit-60-couple.png",
+    "original": 2876199,
+    "optimized": 2000354,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/orbit-60-man.png",
+    "original": 2521908,
+    "optimized": 1753036,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/orbit-60-woman.png",
+    "original": 2511698,
+    "optimized": 1726794,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/rebel-90-couple.png",
+    "original": 2753190,
+    "optimized": 1923116,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/rebel-90-court.png",
+    "original": 2814654,
+    "optimized": 1936278,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/rebel-90-woman.png",
+    "original": 2989133,
+    "optimized": 2039066,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/volt-80-arcade.png",
+    "original": 2733284,
+    "optimized": 2017724,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/volt-80-rollers.png",
+    "original": 2751522,
+    "optimized": 1967970,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "editorial/volt-80-training.png",
+    "original": 2290397,
+    "optimized": 1695774,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "products/cruiser-50.png",
+    "original": 1454443,
+    "optimized": 885002,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "products/cyber-00.png",
+    "original": 1671726,
+    "optimized": 953202,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "products/groove-70.png",
+    "original": 1573236,
+    "optimized": 971794,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "products/orbit-60.png",
+    "original": 1514930,
+    "optimized": 964148,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "products/rebel-90.png",
+    "original": 1702630,
+    "optimized": 987380,
+    "served": "webp",
+    "pixelsIdentical": true
+  },
+  {
+    "file": "products/volt-80.png",
+    "original": 1489035,
+    "optimized": 991516,
+    "served": "webp",
+    "pixelsIdentical": true
+  }
+]

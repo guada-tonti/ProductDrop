@@ -44,6 +44,7 @@ export const TUNNEL_OBJECTS: TunnelObjectConfig[] = [
   {
     id: 'retro-space-sneaker', segmentId: 'orbit-60', assetKind: 'retro-sneaker',
     modelUrl: `${import.meta.env.BASE_URL}models/retro-space-sneaker.glb`,
+    imageUrl: `${import.meta.env.BASE_URL}campaign/products/orbit-60.webp`,
     name: 'ORBIT 60', shortTag: 'IC26 DROP · ORBIT 60', year: '60s',
     category: 'DISEÑO / RETRO ESPACIAL',
     description: 'Una zapatilla inspirada en la era espacial de los años 60: cuero crema, paneles celestes y amarillos, y un arco naranja que recorre los laterales.',
