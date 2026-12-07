@@ -1,3 +1,4 @@
+import {preloadEntryImages} from './utils/preloadEntryImages';
 import {SignWallEditor} from './components/ui/SignWallEditor';
 import React, { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
@@ -40,6 +41,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    preloadEntryImages();
     const loadFonts = async () => {
       try {
         await Promise.all([

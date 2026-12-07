@@ -32,3 +32,16 @@ assert.deepEqual(completed,['first','near','far']);assert.equal(disposed.length,
 const abort=queueTexture('aborted',0,done('aborted'));abort();
 await new Promise(r=>setTimeout(r,50));assert.ok(!completed.includes('aborted'));
 console.log(`PASS: fog coverage, backward retention, max ${peak} resident photos (previously 9), serial loading, priority, cancellation and disposal`);
+const {preloadEntryTexture}=await load('../src/utils/progressiveTextures.ts');
+preloadEntryTexture('entry-inflight',-100);
+const ready=[];
+queueTexture('entry-inflight',0,t=>{ready.push('joined');t.dispose();});
+await new Promise(r=>setTimeout(r,70));
+assert.equal(fetched.filter(u=>u==='entry-inflight').length,1,'preload and mounted mesh share request');
+assert.deepEqual(ready,['joined']);
+preloadEntryTexture('entry-decoded',-99);
+await new Promise(r=>setTimeout(r,70));
+queueTexture('entry-decoded',0,t=>{ready.push('decoded');t.dispose();});
+assert.deepEqual(ready,['joined','decoded'],'decoded preload is available synchronously');
+assert.equal(fetched.filter(u=>u==='entry-decoded').length,1,'decoded image is not downloaded again');
+console.log('PASS: shutter preload joins consumers, decoded reuse, no duplicate downloads');
