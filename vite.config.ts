@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/ProductDrop/' : '/',
   plugins: [react()],
   server: {
     port: 3090,
@@ -9,5 +10,5 @@ export default defineConfig({
   preview: {
     port: 4090,
   },
-});
+}));
 

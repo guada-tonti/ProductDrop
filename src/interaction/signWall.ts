@@ -16,7 +16,7 @@ const emit=()=>listeners.forEach(listener=>listener());
 export const wallStore={
   subscribe(listener:()=>void){listeners.add(listener);return ()=>{listeners.delete(listener);};},
   getSnapshot:()=>snapshot,
-  open(){snapshot={...snapshot,open:true};emit();},
+  open(){window.dispatchEvent(new Event('kampus:interaction-click'));snapshot={...snapshot,open:true};emit();},
   close(){snapshot={...snapshot,open:false};emit();},
   removeLast(){
     const next=snapshot.signatures.slice(0,-1);localStorage.setItem(key,JSON.stringify(next));

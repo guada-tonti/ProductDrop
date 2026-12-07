@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { DRAG_THRESHOLD } from '../../interaction/DragRotation';
 import { suppressObjectDragClick } from '../../interaction/objectGesture';
@@ -17,6 +17,11 @@ export const InteractionMarker:React.FC<Props> = ({action,name,position,hovered,
   const [pointerHover,setPointerHover]=useState(false),[focused,setFocused]=useState(false);
   const gesture=useRef({x:0,y:0,dragged:false});
   const expanded=hovered||pointerHover||focused;
+  const wasExpanded=useRef(false);
+  useEffect(()=>{
+    if(expanded&&!wasExpanded.current)window.dispatchEvent(new Event('kampus:interaction-hover'));
+    wasExpanded.current=expanded;
+  },[expanded]);
   return <Html position={position} center eps={.5} zIndexRange={[15,14]} occlude={false}
     wrapperClass="interaction-marker-position" style={{pointerEvents:'none'}}>
     <button type="button" className={`interaction-marker ${action==='VIEW GALLERY'?'is-gallery':'is-product'} ${expanded?'is-expanded':''}`}

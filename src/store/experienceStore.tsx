@@ -69,6 +69,7 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [campaignPhotoIndex,setCampaignPhotoIndex] = useState(0);
   const openCampaignPhoto = useCallback((index=0) => {
     if(!explorationRef.current)return;
+    window.dispatchEvent(new Event('kampus:interaction-click'));
     setCampaignPhotoIndex(CAMPAIGN_PHOTOS[index] ? index : 0);
     cameraStateRef.current.targetZ=cameraStateRef.current.currentZ;
     setInspectedObjectId(null);setHoveredObject(null);setCampaignPhotoOpen(true);
@@ -153,6 +154,7 @@ export const ExperienceProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const inspectObject = useCallback((id: string) => {
     if (!explorationRef.current) return;
     setHoveredObject(null);
+    window.dispatchEvent(new Event('kampus:interaction-click'));
     setInspectedObjectId(id);
   }, []);
 

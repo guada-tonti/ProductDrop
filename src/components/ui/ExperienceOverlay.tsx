@@ -45,8 +45,12 @@ export const ExperienceOverlay: React.FC = () => {
 
   useEffect(() => {
     const play = (event: Event) => shutterSound.play((event as CustomEvent<'OPEN' | 'CLOSED'>).detail);
+    const hover=()=>{if(!document.hidden)shutterSound.playHover();};
+    const click=()=>{if(!document.hidden)shutterSound.playClick();};
+    window.addEventListener('kampus:interaction-click',click);
     window.addEventListener('kampus:shutter-change', play);
-    return () => window.removeEventListener('kampus:shutter-change', play);
+    window.addEventListener('kampus:interaction-hover',hover);
+    return () => {window.removeEventListener('kampus:interaction-click',click);window.removeEventListener('kampus:shutter-change', play);window.removeEventListener('kampus:interaction-hover',hover);};
   }, [shutterSound]);
 
   const activeModelIndex = activeSegmentIndex;
