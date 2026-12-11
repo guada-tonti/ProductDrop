@@ -1,3 +1,7 @@
+import {arcadeQA} from '../arcade/diagnostics';
+import {arcade,useArcade} from '../arcade/store';
+import {MODEL_LAB} from '../model-lab/state';
+import {measureLabFrame,rendererConditions} from '../model-lab/metrics';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import { FrameDriver, RenderOptions } from './frameDriver';
@@ -60,21 +64,23 @@ export const RenderScheduler = () => {
   const gl = useThree(state=>state.gl);
   const clock = useThree(state=>state.clock);
   const experience = useExperience();
+  const arcadeOpen=useArcade().index!==null;
   const exploration = useRef(false); exploration.current = experience.canExplore || experience.isTransitioning;
   const latestOptions = useRef(options); latestOptions.current=options;
   useEffect(()=>{
-    const driver=new FrameDriver({now:()=>performance.now(),raf:callback=>requestAnimationFrame(callback),cancelRaf:id=>cancelAnimationFrame(id)},seconds=>advance(seconds,true),latestOptions.current,clock.elapsedTime);
+    const driver=new FrameDriver({now:()=>performance.now(),raf:callback=>requestAnimationFrame(callback),cancelRaf:id=>cancelAnimationFrame(id)},seconds=>{arcadeQA.tunnel();if(MODEL_LAB)measureLabFrame(gl,()=>advance(seconds,true));else advance(seconds,true);},latestOptions.current,clock.elapsedTime);
     activity.driver=driver;
-    const visibility=()=>{activity.setBlocked(latestOptions.current.hidden&&document.hidden);driver.setInvisible(document.hidden);};
+    const visibility=()=>{activity.setBlocked(arcade.get().index!==null||(latestOptions.current.hidden&&document.hidden));driver.setSuspended(arcade.get().index!==null);driver.setInvisible(document.hidden);};
     const wake=(event: Event)=>{if(exploration.current || ['resize','pageshow','webglcontextrestored'].includes(event.type))activity.wake();};
-    const events=['pointermove','pointerdown','pointerup','pointercancel','wheel','keydown','touchstart','touchmove','touchend','resize','pageshow'];
+    const events=['pointermove','pointerdown','pointerup','pointercancel','wheel','keydown','touchstart','touchmove','touchend','resize','pageshow','kampus:model-lab-wake'];
     events.forEach(event=>window.addEventListener(event,wake,{passive:true}));
     document.addEventListener('visibilitychange',visibility);
     gl.domElement.addEventListener('webglcontextrestored',wake);
     visibility();driver.wake();
+    if(MODEL_LAB)window.dispatchEvent(new CustomEvent('kampus:model-lab-conditions',{detail:rendererConditions(gl)}));
     return ()=>{driver.dispose();activity.driver=null;activity.setBlocked(false);events.forEach(event=>window.removeEventListener(event,wake));document.removeEventListener('visibilitychange',visibility);gl.domElement.removeEventListener('webglcontextrestored',wake);};
   },[activity,advance,gl,clock]);
-  useEffect(()=>{activity.setBlocked(options.hidden&&document.hidden);activity.driver?.setOptions(options);},[activity,options]);
+  useEffect(()=>{activity.setBlocked(arcadeOpen||(options.hidden&&document.hidden));activity.driver?.setSuspended(arcadeOpen);activity.driver?.setOptions(options);arcadeQA.flush();},[activity,options,arcadeOpen]);
   // React HUD/inspection changes and responsive resize must wake a manual R3F root.
   useEffect(()=>{activity.wake();},[activity,size,experience]);
   return null;

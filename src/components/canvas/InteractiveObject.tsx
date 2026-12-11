@@ -1,3 +1,4 @@
+import {MODEL_LAB,applyLabGesture,labElapsed,lab} from '../../model-lab/state';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
@@ -199,7 +200,9 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
 
     const dt = Math.min(rawDelta, 0.05);
     const t = animRef.current.progress;
-    const elapsed = state.clock.elapsedTime;
+    const fixedLabPose=MODEL_LAB&&lab.get().freezePose;
+    const elapsed = fixedLabPose ? 0 : MODEL_LAB&&lab.get().running ? labElapsed() : state.clock.elapsedTime;
+    if(MODEL_LAB&&config.id==='retro-space-sneaker'&&applyLabGesture(dragStateRef.current))activity.continue();
 
     // Smooth hover state weight
     const targetHover = isHoveredRef.current && !anyInspected ? 1 : 0;
@@ -267,7 +270,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     math.bounds.center.copy(group.position);
     math.bounds.radius = 2 * finalScale;
     const productVisible = math.frustum.intersectsSphere(math.bounds);
-    if (canExplore && !campaignPhotoOpen && t < 1 && productVisible) activity.continue();
+    if (canExplore && !campaignPhotoOpen && !anyInspected && t < 1 && productVisible && !fixedLabPose) activity.continue();
     // The oval stays on the floor; only its inexpensive pose/opacity changes.
     // No model traversal, rasterization, texture upload, or shadow rendering passes.
     const shadowVisible = !imageAsset && canExplore && productVisible && t < 0.995;

@@ -1,0 +1,24 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORBIT RUN — Sprites v1</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#172938;color:#f0e4ca;font:15px system-ui;display:grid;place-items:center;min-height:100vh;padding:24px}main{max-width:900px;width:100%}small{letter-spacing:.18em;color:#65add7}h1{font-size:clamp(32px,6vw,64px);margin:12px 0}p{line-height:1.6;opacity:.8}.stage{border:1px solid #f0e4ca33;border-radius:8px;background:radial-gradient(ellipse at 50% 100%,#315875,#101b2e);text-align:center}canvas{max-width:100%;width:480px;height:auto;image-rendering:pixelated}nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}button,a{font:inherit;color:inherit}button{padding:12px 18px;border:1px solid #f0e4ca55;background:none;cursor:pointer}button[aria-pressed=true]{background:#ebae20;color:#172938}a{color:#65add7}footer{font-size:12px;opacity:.6}</style>
+<main><small>KAMPUS / CHARACTER LAB</small><h1>ORBIT RUN</h1><p>Carrera v2: ocho fases y una referencia de suelo fija. Compará velocidades o revisá cada pose.</p><div class="stage"><canvas width="480" height="400" aria-label="Vista previa del personaje animado"></canvas></div><nav aria-label="Animaciones"></nav><nav aria-label="Reproducción"><button id="pause" type="button">Pausar</button><button id="next" type="button">Siguiente cuadro</button><label>Velocidad <select id="speed"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="16">16 fps</option></select></label></nav><p id="phase" aria-live="off"></p><p><a href="run-v2.png" download>Descargar carrera v2</a> · <a href="run-v2.json" download>Descargar atlas de carrera</a></p><footer>Carrera v2 · Contacto → Compresión → Impulso → Vuelo · Arte generado con IA.</footer></main>
+<script type="module">
+const atlas=await(await fetch('character-v1.json')).json(),run=await(await fetch('run-v2.json')).json();
+const image=new Image(),runImage=new Image();image.src=atlas.image;runImage.src=run.image;await Promise.all([image.decode(),runImage.decode()]);
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+let selected='run',step=0,timer,paused=false,speed=12;
+const names={run:'Correr v2',original:'Comparar v1',idle:'Reposo',jump:'Saltar',hit:'Golpe',celebrate:'Celebrar'};
+function sequence(){return selected==='run'?{frames:run.frames.map((_,i)=>i),fps:speed,loop:true}:atlas.animations[selected==='original'?'run':selected];}
+function draw(){const seq=sequence(),frame=selected==='run'?run.frames[step]:atlas.frames[seq.frames[step]],scale=selected==='run'?280/(run.height/2):1;
+ctx.clearRect(0,0,480,400);ctx.strokeStyle='#65add755';ctx.beginPath();ctx.moveTo(30,355);ctx.lineTo(450,355);ctx.stroke();
+// A fixed ground/root preserves flight height; never snap the lowest shoe to the floor.
+ctx.drawImage(selected==='run'?runImage:image,frame.x,frame.y,frame.w,frame.h,Math.round(240-frame.pivot.x*scale),Math.round(355-frame.pivot.y*scale),Math.round(frame.w*scale),Math.round(frame.h*scale));
+document.querySelector('#phase').textContent=selected==='run'?`${step+1} / 8 · ${frame.phase}`:'';}
+function advance(){const a=sequence();if(step<a.frames.length-1)step++;else if(a.loop)step=0;else return false;return true;}
+function tick(){draw();if(!paused&&!document.hidden)timer=setTimeout(()=>{if(advance())tick();},1000/sequence().fps);}
+function start(){clearTimeout(timer);if(!document.hidden)tick();}
+for(const [key,label]of Object.entries(names)){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',key===selected);b.onclick=()=>{selected=key;step=0;document.querySelectorAll('[aria-label="Animaciones"] button').forEach(x=>x.setAttribute('aria-pressed',x===b));start();};document.querySelector('[aria-label="Animaciones"]').append(b);}
+const pause=document.querySelector('#pause');pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Reproducir':'Pausar';start();};
+document.querySelector('#next').onclick=()=>{paused=true;pause.textContent='Reproducir';clearTimeout(timer);if(!advance())step=0;draw();};
+document.querySelector('#speed').onchange=e=>{speed=Number(e.target.value);start();};
+document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)start();});window.addEventListener('pagehide',()=>clearTimeout(timer));start();
+</script></html>

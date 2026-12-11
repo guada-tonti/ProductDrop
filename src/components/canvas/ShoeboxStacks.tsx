@@ -1,4 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import {arcade} from '../../arcade/store';
+import {InteractionMarker} from './InteractionMarker';
+import {useRenderPolicy} from '../../performance/RenderPolicy';
+import {ThreeEvent,useThree} from '@react-three/fiber';
+import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAMPAIGN_EDITIONS, CampaignEdition } from '../../data/campaign';
@@ -112,6 +116,11 @@ const placements = [
   [.12, 1.48, -.015, .025], [1.85, .74, .01, -.035],
 ];
 function Stack({index, geometry}: {index: number; geometry: THREE.BufferGeometry}) {
+  const [hovered,setHovered]=useState(false);
+  const {canExplore,campaignPhotoOpen,inspectedObjectId,cameraStateRef,activeSegmentIndex}=useExperience();
+  const {gl}=useThree();const {activity}=useRenderPolicy();
+  const interactive=canExplore&&!campaignPhotoOpen&&!inspectedObjectId&&activeSegmentIndex===index&&arcade.get().index===null;
+  const activate=()=>{if(interactive)arcade.open(index,cameraStateRef.current);};
   const texture = useMemo(() => packaging(CAMPAIGN_EDITIONS[index], index), [index]);
   const material = useMemo(() => new THREE.MeshStandardMaterial({map: texture, roughness: .92, metalness: 0, vertexColors: true}), [texture]);
   const mesh = useMemo(() => {
@@ -137,10 +146,14 @@ function Stack({index, geometry}: {index: number; geometry: THREE.BufferGeometry
     instances.computeBoundingSphere();
     return instances;
   }, [geometry, material]);
+  useEffect(()=>{placements.forEach(([,y],i)=>{const shade=(y===0?.91:y<1?.96:1)*(hovered?1.15:1);mesh.setColorAt(i,new THREE.Color(shade,shade,shade));});if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;activity.wake();},[mesh,hovered,activity]);
+  useEffect(()=>()=>{gl.domElement.style.cursor='';},[gl]);
+  const over=(event:ThreeEvent<PointerEvent>)=>{const left=interactive&&(event.instanceId??99)<placements.length;setHovered(left);gl.domElement.style.cursor=left?'pointer':'';};
   useEffect(() => () => { mesh.dispose(); material.dispose(); texture.dispose(); }, [mesh, material, texture]);
   return <group position={[-TUNNEL_WIDTH / 2 + .61, -TUNNEL_HEIGHT / 2 + .32 * .82, COLLECTION_NAV[index].cameraZ - 12.87]} scale={.82} rotation={[0, Math.PI / 2, 0]}>
     {/* R3F never auto-disposes primitives. Do not set dispose=null: it overwrites mesh.dispose. */}
-    <primitive object={mesh} />
+    <primitive object={mesh} onPointerOver={over} onPointerMove={over} onPointerOut={()=>{setHovered(false);gl.domElement.style.cursor='';}} onClick={(event:ThreeEvent<MouseEvent>)=>{if(interactive&&(event.instanceId??99)<placements.length&&event.delta<6){event.stopPropagation();setHovered(false);gl.domElement.style.cursor='';activate();}}}/>
+    {interactive&&<InteractionMarker action="PLAY GAME" name={CAMPAIGN_EDITIONS[index].name} position={[0,1.15,.85]} hovered={hovered} onActivate={activate}/>}
   </group>;
 }
 

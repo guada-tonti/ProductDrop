@@ -1,3 +1,4 @@
+import {arcade,useArcade} from '../../arcade/store';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TunnelDesignControls } from './TunnelDesignControls';
 import { ShutterSound } from '../../audio/ShutterSound';
@@ -7,9 +8,12 @@ import { TUNNEL_OBJECTS } from '../../data/scenes';
 import { useExperience } from '../../store/experienceStore';
 
 export const ExperienceOverlay: React.FC = () => {
+  const arcadeOpen=useArcade().index!==null;
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [shutterSound] = useState(() => new ShutterSound(import.meta.env.BASE_URL, undefined, setSoundBlocked));
   const [soundEnabled, setSoundEnabled] = useState(shutterSound.enabled);
+  useEffect(()=>{arcade.sound(soundEnabled);},[soundEnabled]);
+  useEffect(()=>{const request=(event:Event)=>{const enabled=Boolean((event as CustomEvent).detail);if(shutterSound.enabled!==enabled)setSoundEnabled(shutterSound.toggle());};const stop=()=>shutterSound.stop();window.addEventListener('kampus:request-sound',request);window.addEventListener('kampus:arcade-open',stop);return()=>{window.removeEventListener('kampus:request-sound',request);window.removeEventListener('kampus:arcade-open',stop);};},[shutterSound]);
   const { ribbonHeader, toggleHeader, threeDEnabled } = useExperience();
   const navigationRef = useRef<HTMLDivElement>(null);
   const [rulerGeometry, setRulerGeometry] = useState({first: 0, step: 0});
@@ -45,8 +49,8 @@ export const ExperienceOverlay: React.FC = () => {
 
   useEffect(() => {
     const play = (event: Event) => shutterSound.play((event as CustomEvent<'OPEN' | 'CLOSED'>).detail);
-    const hover=()=>{if(!document.hidden)shutterSound.playHover();};
-    const click=()=>{if(!document.hidden)shutterSound.playClick();};
+    const hover=()=>{if(!document.hidden&&arcade.get().index===null)shutterSound.playHover();};
+    const click=()=>{if(!document.hidden&&arcade.get().index===null)shutterSound.playClick();};
     window.addEventListener('kampus:interaction-click',click);
     window.addEventListener('kampus:shutter-change', play);
     window.addEventListener('kampus:interaction-hover',hover);
@@ -60,7 +64,7 @@ export const ExperienceOverlay: React.FC = () => {
       : null;
 
   return (
-    <div className={`experience-overlay ${ribbonHeader ? 'is-ribbon' : ''}`}>
+    <div aria-hidden={arcadeOpen} style={{visibility:arcadeOpen?'hidden':undefined}} className={`experience-overlay ${ribbonHeader ? 'is-ribbon' : ''}`}>
       {ribbonHeader && <div className="ribbon-backplate" aria-hidden="true">
         <div className="ribbon-progress-fill" style={{width:`${Math.max(0, rulerGeometry.first + navigationPosition * rulerGeometry.step)}px`}} />
 

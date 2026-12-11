@@ -1,0 +1,810 @@
+.arcade {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--arcade-ink);
+  color: #f6ead1;
+  display: flex;
+  flex-direction: column;
+  font-family: "Kampus DIN", Arial, sans-serif;
+  overflow: hidden;
+  isolation: isolate;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+.arcade * {
+  box-sizing: border-box;
+}
+.arcade button {
+  cursor: pointer;
+  font:
+    600 12px "IBM Plex Mono",
+    monospace;
+  border: 1px solid #f6ead166;
+  background: transparent;
+  color: inherit;
+  padding: 12px 16px;
+  touch-action: none;
+}
+.arcade button:hover {
+  background: #f6ead11c;
+}
+.arcade button:focus-visible {
+  outline: 3px solid var(--arcade-accent);
+  outline-offset: 3px;
+}
+.arcade button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.arcade-header {
+  flex: none;
+  min-height: 77px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 3%;
+  gap: 16px;
+  border-bottom: 1px solid #f6ead13b;
+  background: #0c142526;
+  z-index: 3;
+}
+.arcade-brand {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.arcade-brand img {
+  width: 172px;
+  max-height: 34px;
+}
+.arcade-edition,
+.arcade-model,
+.arcade-eyebrow,
+.arcade-controls-copy,
+.arcade-best,
+.arcade-character-label,
+.arcade-footer,
+.arcade-reward-strip,
+.arcade-demo-note {
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.08em;
+}
+.arcade-edition {
+  border-left: 1px solid #f6ead15e;
+  padding-left: 24px;
+}
+.arcade-tools {
+  display: flex;
+  gap: 8px;
+}
+.arcade-tools button {
+  font-size: 10px;
+  padding: 10px 12px;
+}
+.arcade-model {
+  color: var(--arcade-accent);
+}
+.arcade-intro {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  padding: 28px 7% 65px;
+  overflow: auto;
+}
+.arcade-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  image-rendering: pixelated;
+  z-index: -2;
+}
+.arcade-intro:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--arcade-ink), transparent);
+  z-index: -1;
+}
+.arcade-intro-copy {
+  max-width: 620px;
+}
+.arcade-eyebrow {
+  color: var(--arcade-accent);
+  margin: 0 0 20px;
+}
+.arcade h1 {
+  font:
+    700 clamp(42px, 5.5vw, 90px) / 0.98 "Antonio",
+    Impact,
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 0 0 22px;
+}
+.arcade-tagline {
+  font:
+    14px "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.05em;
+  margin: 16px 0;
+}
+.arcade-description {
+  font-size: 18px;
+  line-height: 1.5;
+  max-width: 520px;
+  color: #f6ead1ce;
+}
+.arcade-controls-copy {
+  line-height: 1.7;
+  max-width: 520px;
+}
+.arcade .arcade-primary {
+  background: var(--arcade-accent);
+  border-color: var(--arcade-accent);
+  color: #101b30;
+  padding: 19px 26px;
+  display: inline-flex;
+  gap: 50px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 13px 0;
+  font-size: 13px;
+  box-shadow: 4px 4px 0 #0005;
+}
+.arcade-cruiser .arcade-primary,
+.arcade-rebel .arcade-primary {
+  color: #fff1d8;
+}
+.arcade .arcade-primary:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+.arcade-best {
+  font-size: 10px;
+  margin-top: 20px;
+  opacity: 0.8;
+}
+.arcade-intro-character {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 260px;
+}
+.arcade-intro-character img {
+  position: relative;
+  image-rendering: pixelated;
+  width: min(100%, 430px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 22px 0 #0002);
+  z-index: 1;
+}
+.arcade-character-halo {
+  position: absolute;
+  width: 80%;
+  aspect-ratio: 1;
+  border: 1px solid #f6ead12e;
+  border-radius: 50%;
+  background: radial-gradient(var(--arcade-accent), transparent 67%);
+  opacity: 0.35;
+}
+.arcade-character-label {
+  position: absolute;
+  bottom: 20px;
+  font-size: 10px;
+}
+.arcade-reward-strip {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #f6ead130;
+  display: flex;
+  gap: 35px;
+  justify-content: center;
+  padding: 18px;
+  background: #0a17275e;
+}
+.arcade-reward-strip strong {
+  color: var(--arcade-accent);
+  margin-left: 5px;
+}
+.arcade-footer {
+  padding: 12px 3%;
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #f6ead125;
+  flex: none;
+  font-size: 9px;
+  opacity: 0.7;
+}
+.arcade-hud {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  flex: none;
+  padding: 13px 8%;
+  background: #0b112633;
+}
+.arcade-hud > div {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.arcade-hud span {
+  font:
+    10px "IBM Plex Mono",
+    monospace;
+  opacity: 0.7;
+}
+.arcade-hud strong {
+  font:
+    700 26px "IBM Plex Mono",
+    monospace;
+  color: var(--arcade-accent);
+  font-variant-numeric: tabular-nums;
+}
+.arcade-stage-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  overflow: hidden;
+  background: #080f22;
+}
+.arcade-stage {
+  position: absolute;
+  inset: 0;
+}
+.arcade-stage canvas {
+  image-rendering: pixelated;
+  display: block;
+}
+.arcade-stage-cover {
+  position: absolute;
+  inset: 0;
+  background: #101b30e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  z-index: 4;
+  text-align: center;
+  font:
+    14px "IBM Plex Mono",
+    monospace;
+  padding: 20px;
+}
+.arcade-stage-cover h2 {
+  font:
+    700 58px Antonio,
+    sans-serif;
+  margin: 0;
+}
+.arcade-inputs {
+  padding: 12px 3%;
+  background: #0c142a55;
+  border-top: 1px solid #f6ead12b;
+  flex: none;
+}
+.arcade-pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.arcade-pad button {
+  font-size: 25px;
+  min-width: 64px;
+  min-height: 52px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.arcade-pad button:last-of-type {
+  font-size: 14px;
+}
+.arcade-groove .arcade-pad button:last-of-type {
+  font-size: 25px;
+}
+.arcade-pad span {
+  margin-left: 24px;
+  font:
+    10px "IBM Plex Mono",
+    monospace;
+  opacity: 0.7;
+  max-width: 350px;
+  line-height: 1.6;
+}
+.arcade-lanes button {
+  font-size: 13px !important;
+  flex: 1;
+  max-width: 220px;
+}
+.arcade button[aria-pressed="true"] {
+  background: var(--arcade-accent);
+  color: var(--arcade-ink);
+  border-color: var(--arcade-accent);
+}
+.arcade-ingredients {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.arcade-ingredient-group {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.arcade-ingredient-group > span {
+  font: 9px monospace;
+  opacity: 0.7;
+  margin-right: 3px;
+}
+.arcade-ingredient-group button {
+  padding: 10px 8px;
+  font-size: 10px;
+}
+.arcade .arcade-serve {
+  background: var(--arcade-accent);
+  font-size: 12px;
+}
+.arcade-ticket {
+  position: absolute;
+  right: 5%;
+  top: 8%;
+  width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: #fff0ce;
+  color: #273a36;
+  box-shadow: 6px 6px 0 #0004;
+  font:
+    12px "IBM Plex Mono",
+    monospace;
+  pointer-events: none;
+}
+.arcade-ticket span {
+  font-size: 10px;
+  border-bottom: 1px dashed #273a36;
+  padding-bottom: 10px;
+}
+.arcade-ticket strong {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.arcade-ticket small {
+  font-size: 10px;
+}
+.arcade-trick {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+  padding: 10px;
+  font: 11px monospace;
+  background: #15112c;
+}
+.arcade-trick strong {
+  display: flex;
+  gap: 8px;
+}
+.arcade-trick b {
+  font-size: 28px;
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid #ffffff4a;
+}
+.arcade-trick b.done {
+  color: #a2ec64;
+  border-color: #a2ec64;
+  background: #a2ec641d;
+}
+.arcade-shoot-meter {
+  display: flex;
+  gap: 25px;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  background: #122529;
+  font: 10px monospace;
+  flex: none;
+}
+.arcade-meter {
+  height: 23px;
+  position: relative;
+  width: 220px;
+  background: #e2dac440;
+  overflow: hidden;
+  border: 1px solid #f4e6d1;
+}
+.arcade-meter > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #9fdf99;
+}
+.arcade-meter > i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 4px;
+  background: #fc573e;
+  transform: translateX(-2px);
+}
+.arcade-meter small {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  color: #14242c;
+  font-size: 8px;
+  font-weight: bold;
+}
+.arcade-results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+  padding: 30px 7%;
+  background: radial-gradient(at 90% 50%, #ffffff12, transparent 60%);
+}
+.arcade-results > div {
+  max-width: 620px;
+}
+.arcade-results h1 {
+  font:
+    700 85px "IBM Plex Mono",
+    monospace;
+  color: var(--arcade-accent);
+  margin: 12px 0;
+}
+.arcade-results h2 {
+  font:
+    700 26px Antonio,
+    sans-serif;
+}
+.arcade-results > img {
+  width: min(32vw, 340px);
+  image-rendering: pixelated;
+}
+.arcade-prize {
+  border: 1px solid #f6ead14c;
+  padding: 18px 24px;
+  margin-top: 25px;
+}
+.arcade-prize.is-unlocked {
+  border-color: var(--arcade-accent);
+  background: #fff6d509;
+}
+.arcade-prize > span {
+  font: 10px monospace;
+  display: block;
+}
+.arcade-prize > strong {
+  display: block;
+  font:
+    700 40px Antonio,
+    sans-serif;
+  margin: 6px 0;
+  color: var(--arcade-accent);
+}
+.arcade-prize p {
+  font: 11px monospace;
+  margin: 0;
+  line-height: 1.6;
+}
+.arcade-demo-note {
+  font-size: 10px;
+  line-height: 1.8;
+  opacity: 0.65;
+}
+.arcade-result-actions {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.arcade-results .arcade-secondary {
+  padding: 19px;
+}
+.arcade-loading-shell button {
+  margin-top: 20px;
+}
+@media (max-width: 900px) {
+  .arcade-header {
+    min-height: 64px;
+    padding: 10px 16px;
+  }
+  .arcade-brand img {
+    width: 125px;
+  }
+  .arcade-edition,
+  .arcade-model {
+    display: none;
+  }
+  .arcade-tools button {
+    font-size: 9px;
+    padding: 9px;
+  }
+  .arcade-intro {
+    padding: 24px 6% 60px;
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+  .arcade-description {
+    font-size: 15px;
+  }
+  .arcade h1 {
+    font-size: 42px;
+  }
+  .arcade-tagline {
+    font-size: 11px;
+  }
+  .arcade-reward-strip {
+    gap: 12px;
+    font-size: 9px;
+    padding: 14px;
+  }
+  .arcade-reward-strip > span:first-child {
+    display: none;
+  }
+  .arcade-character-label {
+    display: none;
+  }
+  .arcade-hud {
+    padding: 10px 4%;
+    gap: 12px;
+  }
+  .arcade-hud > div {
+    gap: 7px;
+  }
+  .arcade-hud strong {
+    font-size: 20px;
+  }
+  .arcade-pad span {
+    display: none;
+  }
+  .arcade-footer {
+    font-size: 7px;
+    padding: 8px 3%;
+  }
+  .arcade-inputs {
+    padding: 8px;
+  }
+  .arcade-ticket {
+    right: 3%;
+    width: 180px;
+    padding: 12px;
+  }
+  .arcade-ticket strong {
+    font-size: 13px;
+  }
+  .arcade-shoot-meter {
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px;
+  }
+  .arcade-shoot-meter > span {
+    font-size: 9px;
+  }
+  .arcade-meter {
+    width: 160px;
+  }
+  .arcade-results {
+    gap: 15px;
+  }
+  .arcade-results > img {
+    width: 25vw;
+  }
+  .arcade-results h1 {
+    font-size: 58px;
+  }
+  .arcade-results h2 {
+    font-size: 22px;
+  }
+  .arcade-ingredient-group {
+    gap: 3px;
+  }
+  .arcade-ingredient-group button {
+    padding: 8px;
+    font-size: 9px;
+  }
+  .arcade-ingredient-group > span {
+    width: 100%;
+    text-align: center;
+  }
+  .arcade-ingredients {
+    gap: 7px;
+  }
+  .arcade-result-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .arcade-intro {
+    grid-template-columns: 1fr;
+    display: block;
+    padding-top: 24px;
+  }
+  .arcade-intro-copy {
+    position: relative;
+    z-index: 2;
+  }
+  .arcade-intro-character {
+    position: absolute;
+    right: -30px;
+    top: 45px;
+    width: 190px;
+    opacity: 0.25;
+    min-height: 200px;
+    z-index: -1;
+  }
+  .arcade-intro-character img {
+    width: 210px;
+  }
+  .arcade h1 {
+    max-width: 280px;
+  }
+  .arcade-description {
+    max-width: 400px;
+  }
+  .arcade-controls-copy {
+    font-size: 10px;
+  }
+  .arcade .arcade-primary {
+    padding: 16px 22px;
+  }
+  .arcade-results {
+    display: block;
+  }
+  .arcade-results > img {
+    display: none;
+  }
+  .arcade-ticket {
+    width: 140px;
+    top: 3%;
+    padding: 9px;
+  }
+  .arcade-ticket strong {
+    font-size: 11px;
+  }
+  .arcade-stage-wrap {
+    min-height: 180px;
+  }
+  .arcade-hud > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .arcade-pad button {
+    min-width: 48px;
+    padding: 10px;
+    min-height: 50px;
+  }
+  .arcade-trick {
+    gap: 9px;
+  }
+  .arcade-trick b {
+    font-size: 22px;
+    padding: 2px 6px;
+  }
+  .arcade-ingredients {
+    gap: 4px;
+  }
+  .arcade-ingredient-group {
+    max-width: 47%;
+  }
+  .arcade-footer span:last-child {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .arcade-header {
+    min-height: 46px;
+    padding: 7px 15px;
+  }
+  .arcade-brand img {
+    width: 125px;
+  }
+  .arcade-hud {
+    padding: 6px 8%;
+  }
+  .arcade-hud strong {
+    font-size: 18px;
+  }
+  .arcade-footer {
+    display: none;
+  }
+  .arcade-inputs {
+    padding: 5px;
+  }
+  .arcade-pad button {
+    min-height: 36px;
+    padding: 5px 15px;
+    font-size: 23px;
+  }
+  .arcade-intro {
+    padding: 14px 5% 44px;
+  }
+  .arcade-intro h1 {
+    font-size: 38px;
+    margin-bottom: 10px;
+  }
+  .arcade-eyebrow {
+    margin-bottom: 10px;
+  }
+  .arcade-description {
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  .arcade-controls-copy {
+    font-size: 9px;
+  }
+  .arcade-tagline,
+  .arcade-best {
+    display: none;
+  }
+  .arcade .arcade-primary {
+    padding: 12px 20px;
+    margin: 6px 0;
+  }
+  .arcade-intro-character img {
+    width: 240px;
+  }
+  .arcade-trick {
+    padding: 4px;
+  }
+  .arcade-shoot-meter {
+    padding: 5px;
+  }
+  .arcade-ingredients button {
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+}
+
+.arcade-download {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 5%;
+  background: #101d3f;
+  font: 10px monospace;
+}
+.arcade-download > div {
+  width: 45%;
+  max-width: 500px;
+  height: 15px;
+  background: #ccd6ee33;
+  border: 1px solid #c5daf5;
+  padding: 2px;
+}
+.arcade-download i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8bd9ed, #ee9cc8);
+  transition: width 0.1s linear;
+}
+.arcade-results > img {
+  animation: arcade-celebrate 0.65s steps(4) 2;
+}
+@keyframes arcade-celebrate {
+  50% {
+    transform: translateY(-14px);
+  }
+}

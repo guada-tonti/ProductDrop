@@ -13,7 +13,9 @@
     "test:interaction": "node tests/dragRotation.test.mjs",
     "test:shadow": "node tests/ovalShadow.test.mjs",
     "test:launch": "node tests/launch.test.mjs",
-    "test:sound": "node tests/shutterSound.test.mjs"
+    "test:sound": "node tests/shutterSound.test.mjs",
+    "test:arcade": "node tests/arcade.test.mjs",
+    "test:model-lab": "node tests/modelLab.test.mjs && node tests/modelLabGesture.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +25,7 @@
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "gsap": "^3.15.1",
+    "phaser": "3.90.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.169.0"

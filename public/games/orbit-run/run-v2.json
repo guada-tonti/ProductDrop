@@ -1,0 +1,96 @@
+{
+  "image": "run-v2.png",
+  "width": 1774,
+  "height": 887,
+  "fps": 12,
+  "frames": [
+    {
+      "x": 0,
+      "y": 0,
+      "w": 444,
+      "h": 444,
+      "pivot": {
+        "x": 222,
+        "y": 419.58
+      },
+      "phase": "Contacto derecho"
+    },
+    {
+      "x": 444,
+      "y": 0,
+      "w": 443,
+      "h": 444,
+      "pivot": {
+        "x": 221.5,
+        "y": 419.58
+      },
+      "phase": "Compresión derecha"
+    },
+    {
+      "x": 887,
+      "y": 0,
+      "w": 444,
+      "h": 444,
+      "pivot": {
+        "x": 222,
+        "y": 419.58
+      },
+      "phase": "Impulso derecho"
+    },
+    {
+      "x": 1331,
+      "y": 0,
+      "w": 443,
+      "h": 444,
+      "pivot": {
+        "x": 221.5,
+        "y": 419.58
+      },
+      "phase": "Vuelo"
+    },
+    {
+      "x": 0,
+      "y": 444,
+      "w": 444,
+      "h": 443,
+      "pivot": {
+        "x": 222,
+        "y": 418.635
+      },
+      "phase": "Contacto izquierdo"
+    },
+    {
+      "x": 444,
+      "y": 444,
+      "w": 443,
+      "h": 443,
+      "pivot": {
+        "x": 221.5,
+        "y": 418.635
+      },
+      "phase": "Compresión izquierda"
+    },
+    {
+      "x": 887,
+      "y": 444,
+      "w": 444,
+      "h": 443,
+      "pivot": {
+        "x": 222,
+        "y": 418.635
+      },
+      "phase": "Impulso izquierdo"
+    },
+    {
+      "x": 1331,
+      "y": 444,
+      "w": 443,
+      "h": 443,
+      "pivot": {
+        "x": 221.5,
+        "y": 418.635
+      },
+      "phase": "Vuelo"
+    }
+  ]
+}

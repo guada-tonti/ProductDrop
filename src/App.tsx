@@ -1,6 +1,9 @@
+import {ArcadeDiagnostics} from './arcade/diagnostics';
+import {ArcadeGate} from './arcade/ArcadeGate';
+import {useArcade} from './arcade/store';
 import {preloadEntryImages} from './utils/preloadEntryImages';
 import {SignWallEditor} from './components/ui/SignWallEditor';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { RenderPolicyProvider, RenderScheduler, RenderComparisonControls } from './performance/RenderPolicy';
 import * as THREE from 'three';
@@ -11,12 +14,14 @@ import { CampaignPhotoGallery } from './components/ui/CampaignPhotoGallery';
 import { ExperienceOverlay } from './components/ui/ExperienceOverlay';
 import { ExperienceProvider, useExperience } from './store/experienceStore';
 
+const ModelLabPanel=import.meta.env.DEV?lazy(()=>import('./model-lab/ModelLabPanel')):null;
 const CanvasViewport: React.FC = () => {
   const { inspectedObjectId, canExplore } = useExperience();
+  const arcadeOpen=useArcade().index!==null;
   const isInspecting = inspectedObjectId !== null;
 
   return (
-    <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`} style={{pointerEvents: canExplore ? 'auto' : 'none'}} aria-hidden={!canExplore}>
+    <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`} style={{pointerEvents: canExplore&&!arcadeOpen ? 'auto' : 'none'}} aria-hidden={!canExplore||arcadeOpen} {...(arcadeOpen?{inert:''}:{})}>
       <Canvas
         style={{ touchAction: 'none' }}
         frameloop="never"
@@ -79,7 +84,10 @@ export const App: React.FC = () => {
             <ExperienceOverlay />
             <CampaignPhotoGallery />
             <SignWallEditor />
+            <ArcadeGate />
+            <ArcadeDiagnostics/>
             <RenderComparisonControls />
+            {ModelLabPanel&&new URLSearchParams(location.search).get('modelLab')==='1'&&<Suspense fallback={null}><ModelLabPanel/></Suspense>}
           </>
         ) : (
           <div

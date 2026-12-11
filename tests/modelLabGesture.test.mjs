@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import fs from 'node:fs/promises';import ts from 'typescript';
+globalThis.window=new EventTarget();
+const state=await fs.readFile(new URL('../src/model-lab/state.ts',import.meta.url),'utf8');
+const compile=source=>ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.ESNext}}).outputText;
+const stateCode=compile(state).replace('import.meta.env.DEV','false').replace("from 'react'",`from '${import.meta.resolve('react')}'`);
+const {applyLabGesture,setLabRotation,resetGesture}=await import(`data:text/javascript;base64,${Buffer.from(stateCode).toString('base64')}`);
+const dragCode=compile(await fs.readFile(new URL('../src/interaction/DragRotation.ts',import.meta.url),'utf8'));
+const {DragRotation}=await import(`data:text/javascript;base64,${Buffer.from(dragCode).toString('base64')}`);
+const drag=new DragRotation();resetGesture();setLabRotation(true);
+assert.equal(applyLabGesture(drag),true,'synthetic gesture keeps the existing render driver awake before drag threshold');
+assert.equal(drag.pointerId,-999);setLabRotation(false);assert.equal(applyLabGesture(drag),false);assert.equal(drag.pointerId,null);
+console.log('PASS: scripted drag wakes from demand idle, uses normal gesture state and releases pointer');

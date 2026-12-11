@@ -1,0 +1,320 @@
+[
+  {
+    "id": "cruiser",
+    "source": "/Users/guada/.codex/generated_images/01a2388e-1d10-7443-bc8b-65c293ec7a1d/exec-1bcd4ad9-a8bc-4afa-9135-29f06f650577.png",
+    "board": "/Users/guada/Downloads/1-cruiser.png",
+    "crop": [
+      0.235,
+      0.115,
+      0.756,
+      0.419
+    ],
+    "frames": 8,
+    "cell": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.96875
+    ],
+    "normalization": "One shared scale per sheet; transparent bounds centred, foot baseline 248; nearest-neighbour only",
+    "characterBytes": 427536,
+    "backgroundBytes": 659772,
+    "deliveredBackground": "background.webp",
+    "deliveryAudio": "music.m4a",
+    "deliveryFiles": {
+      "portrait.webp": {
+        "bytes": 47870,
+        "sha256": "4e0cc2fbc42de4b72d087100d4d29c69054d3e9bfa2b38c2689c4fabb20bc738"
+      },
+      "celebrate.webp": {
+        "bytes": 55554,
+        "sha256": "c9b2fd9e07ba4c1574ad3a8f897d50e1dec023ced20d60480165f5aa05842f46"
+      },
+      "music.m4a": {
+        "bytes": 216799,
+        "sha256": "b4224639738ff03b025d86ca0118df5a05f333b6cfe2924d3bc7915a7ba3f7ac"
+      },
+      "character.webp": {
+        "bytes": 427536,
+        "sha256": "de5b9265ce74aa2e1fc78132af60cdbc4bd0f03a30511241167ffc8c8927f102"
+      },
+      "background.webp": {
+        "bytes": 659772,
+        "sha256": "4b057122c3a7bd1c44a8fa43e4e8cf2e3aa13e8b8dd49c0c81294f4be4560f92"
+      }
+    },
+    "sourceSha256": "009d57d7fec8221a31ff86f158711ef40acb869e31d3bae4e567d5df01c4ca82",
+    "boardSha256": "49cc020094cb21b8e1733162492a84d9ee04c576165f8e09fbed790349df5921"
+  },
+  {
+    "id": "orbit",
+    "source": "/Users/guada/Desktop/1 Guada/0 Proyectos/Product Drop material/minijuegos/personajeOrbit60.png",
+    "board": "/Users/guada/Downloads/2-orbit.png",
+    "crop": [
+      0.451,
+      0.152,
+      0.533,
+      0.357
+    ],
+    "frames": 16,
+    "cell": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.96875
+    ],
+    "normalization": "One shared scale per sheet; transparent bounds centred, foot baseline 248; nearest-neighbour only",
+    "characterBytes": 903550,
+    "backgroundBytes": 406504,
+    "deliveredBackground": "background-clean-v2.webp",
+    "deliveryAudio": "music.m4a",
+    "deliveryFiles": {
+      "terrain-0.webp": {
+        "bytes": 190208,
+        "sha256": "6e9ce9d95d77bbc31813070c1e5abc14c4de80d48f615170e1850cf8cdfd6273"
+      },
+      "terrain-1.webp": {
+        "bytes": 65048,
+        "sha256": "0036442adcfd2d51ef83d4d0ae3dcbab7518d898397654f1859f73a9d4eaaaab"
+      },
+      "portrait.webp": {
+        "bytes": 55446,
+        "sha256": "e66740b650ef8ed91ec3958db62dee3704d2d6f1ba5ed3a45fac571a5018753b"
+      },
+      "celebrate.webp": {
+        "bytes": 63620,
+        "sha256": "0cc25b7920d3d9ef5c1736332d590f1612a5f7f2e8de58a5899a75cd7ffbc83f"
+      },
+      "music.m4a": {
+        "bytes": 280288,
+        "sha256": "d98a83d20f0e3f3425acb36f48ae5c090d9db3b3df1644eac53e5b758e73057f"
+      },
+      "character.webp": {
+        "bytes": 903550,
+        "sha256": "aa43bd93038d2422b9f8df2853c6126aa6e3fa57bd61ccbbd9dec6346f59ec71"
+      },
+      "terrain-2.webp": {
+        "bytes": 167798,
+        "sha256": "7770cda09a11e935568b235d694f14537b70f37e34ecc991a72a99bccb274d57"
+      },
+      "background.webp": {
+        "bytes": 406504,
+        "sha256": "3d6db5d47917bf38f1cc36c21fa60e9a85528187a4f9123d40c5e9733ec43587"
+      },
+      "background-clean-v2.webp": {
+        "bytes": 827938,
+        "sha256": "7c2bcea4128ed15f545ed5b7405cc85b7b11e07282cf055758c5e06d2ed4d17c"
+      },
+      "terrain-3.webp": {
+        "bytes": 84946,
+        "sha256": "9a7ea54b3e298813e3d36fdd79b672f0663c4f75cd3b6db443724337239f8a10"
+      }
+    },
+    "sourceSha256": "94f6c51465e1b40eabf02f3dc10f6bd7c81c12229708beabfd26c70026b94048",
+    "boardSha256": "bcaf6a4886a2f8e256d5ab9d8e7516fb206d1a8e31848a74de7aafa83870311e"
+  },
+  {
+    "id": "groove",
+    "source": "/Users/guada/.codex/generated_images/01a2388e-1d10-7443-bc8b-65c293ec7a1d/exec-77d0cba1-c531-4149-a1f6-3fb1943d37e9.png",
+    "board": "/Users/guada/Downloads/3-70.png",
+    "crop": [
+      0.238,
+      0.197,
+      0.387,
+      0.655
+    ],
+    "frames": 8,
+    "cell": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.96875
+    ],
+    "normalization": "One shared scale per sheet; transparent bounds centred, foot baseline 248; nearest-neighbour only",
+    "characterBytes": 469140,
+    "backgroundBytes": 491464,
+    "deliveredBackground": "background.webp",
+    "deliveryAudio": "music.wav",
+    "deliveryFiles": {
+      "music.wav": {
+        "bytes": 1512044,
+        "sha256": "d87a9b9c72836bd61050395e1da0e0b1d6697f5ec27df04d1e55db7f441b49b2"
+      },
+      "portrait.webp": {
+        "bytes": 55514,
+        "sha256": "cf02a59c5005b0bc13405f5a63fab8ad522c67cbff3df8d1874617f6d58d4813"
+      },
+      "celebrate.webp": {
+        "bytes": 58350,
+        "sha256": "87611966e8b9d30c40103faa2deb520a90bebd404522a23c1e1717903dad17cc"
+      },
+      "character.webp": {
+        "bytes": 469140,
+        "sha256": "57fa74ddbab4a34f126951290ea792cd03e03e12e2cad4320a0dc514402adf3d"
+      },
+      "background.webp": {
+        "bytes": 491464,
+        "sha256": "9134728e5764e4c75efb6ffa6d223b63e7d02fb0e194b62645d0ead35bf67282"
+      }
+    },
+    "sourceSha256": "4f8fe8edb92c05259fb5f0b7cb13d737b7035807036a5db67696a002f36bca76",
+    "boardSha256": "8279e6f5dd695a5126283e2085fc25eded544c15c657d1c702c70d30dd99bd7b"
+  },
+  {
+    "id": "volt",
+    "source": "/Users/guada/.codex/generated_images/01a2388e-1d10-7443-bc8b-65c293ec7a1d/exec-1f63af43-bc4d-4190-b59c-8da96e248b3c.png",
+    "board": "/Users/guada/Downloads/4-volt80.png",
+    "crop": [
+      0.258,
+      0.025,
+      0.728,
+      0.391
+    ],
+    "frames": 8,
+    "cell": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.96875
+    ],
+    "normalization": "One shared scale per sheet; transparent bounds centred, foot baseline 248; nearest-neighbour only",
+    "characterBytes": 446024,
+    "backgroundBytes": 602156,
+    "deliveredBackground": "background.webp",
+    "deliveryAudio": "music.m4a",
+    "deliveryFiles": {
+      "portrait.webp": {
+        "bytes": 51016,
+        "sha256": "9c798be09e5b5f54b9a6abe7a1407660b5de48ef5fee8e9bcafaa5aa70d5eead"
+      },
+      "celebrate.webp": {
+        "bytes": 68478,
+        "sha256": "0cb23c09ba037761642003dc76c53ea09d103035ae45110a9046caefaa021dd4"
+      },
+      "music.m4a": {
+        "bytes": 248611,
+        "sha256": "1cbc99de9452377e382484c5a3d7be8c11b73c358a25e702b436102cda8d2893"
+      },
+      "character.webp": {
+        "bytes": 446024,
+        "sha256": "d09c0d256aa71d721def365b9d9f800bdd5b1d606621430664c5f1de86102f32"
+      },
+      "background.webp": {
+        "bytes": 602156,
+        "sha256": "dfbad699deb8d1c9dc4153a9ed63573528de917ead13ba620a4553f732499793"
+      }
+    },
+    "sourceSha256": "97babebcbee064003b93d3215b8df94d331ec56c517af0a6a7126ccbd3380720",
+    "boardSha256": "90ce9f95087c1e1be349ee2959fffcc49ae09a32fc47f6863cd99bd9d1090e99"
+  },
+  {
+    "id": "rebel",
+    "source": "/Users/guada/.codex/generated_images/01a2388e-1d10-7443-bc8b-65c293ec7a1d/exec-3e9873ed-2482-436a-8cfc-ce12d276a95d.png",
+    "board": "/Users/guada/Downloads/5-rebel90.png",
+    "crop": [
+      0.383,
+      0.015,
+      0.608,
+      0.495
+    ],
+    "frames": 8,
+    "cell": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.96875
+    ],
+    "normalization": "One shared scale per sheet; transparent bounds centred, foot baseline 248; nearest-neighbour only",
+    "characterBytes": 351988,
+    "backgroundBytes": 707440,
+    "deliveredBackground": "background-court-v2.webp",
+    "deliveryAudio": "music.m4a",
+    "deliveryFiles": {
+      "background-court-v2.webp": {
+        "bytes": 679566,
+        "sha256": "2fc9f91b1ebebbe44d9e0094bf88960d4c77002a3eef42d717351c6867bad9f5"
+      },
+      "portrait.webp": {
+        "bytes": 42246,
+        "sha256": "0944a033d536da66465c685157654366338c2cf97d8a6afb48682ef911c0658b"
+      },
+      "celebrate.webp": {
+        "bytes": 47698,
+        "sha256": "cef5f1d00909db03def73b1257fd706b17aa384fa8eab2a2d04c0e0c828bf432"
+      },
+      "music.m4a": {
+        "bytes": 306522,
+        "sha256": "753ca237f3083f85dcdd0aa60384295666e4d34952b9bd9723b0aeb0149eb527"
+      },
+      "character.webp": {
+        "bytes": 351988,
+        "sha256": "1795a95304416aedcd6576c3ee5fd15ad3238230da30dea42aafc1c9208927bc"
+      },
+      "background.webp": {
+        "bytes": 707440,
+        "sha256": "a6673fc6eb6286a0bfac7ce4d1d3fdd800416c1635f75415de135d6f3bf2d3f5"
+      }
+    },
+    "sourceSha256": "01af570aa3630118bde0d0b6fea1dfe610f28ce0fc55c3d87a38e20c900866d5",
+    "boardSha256": "44f48cd6e5c95a6bc2035a135120efcce28c246fca66419388f7ce700282e3b6"
+  },
+  {
+    "id": "cyber",
+    "source": "/Users/guada/.codex/generated_images/01a2388e-1d10-7443-bc8b-65c293ec7a1d/exec-3884aefd-d02f-49d4-bdab-02441dd20213.png",
+    "board": "/Users/guada/Downloads/6-cyber00.png",
+    "crop": [
+      0.259,
+      0.113,
+      0.726,
+      0.374
+    ],
+    "frames": 8,
+    "cell": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.96875
+    ],
+    "normalization": "One shared scale per sheet; transparent bounds centred, foot baseline 248; nearest-neighbour only",
+    "characterBytes": 461328,
+    "backgroundBytes": 574686,
+    "deliveredBackground": "background.webp",
+    "deliveryAudio": "music.m4a",
+    "deliveryFiles": {
+      "portrait.webp": {
+        "bytes": 52254,
+        "sha256": "56b7adbff9e7b2c0c5a65a1437307c20da15638721f58a444419ba7676cc5ab0"
+      },
+      "celebrate.webp": {
+        "bytes": 61272,
+        "sha256": "5a7c4bc4f499c7195be7210b6048ad305b1142c71efb67e1de80bd3208fbfefa"
+      },
+      "music.m4a": {
+        "bytes": 235621,
+        "sha256": "30040db357bc7b05ac24ba8829077afd320cf17ceae6fc9224e0f77f719fa3f1"
+      },
+      "character.webp": {
+        "bytes": 461328,
+        "sha256": "92f58d52896e71b433a8835d9dc01bfef4ae98bd4e8701f964e92b6a1a699f55"
+      },
+      "background.webp": {
+        "bytes": 574686,
+        "sha256": "3470cac02ecc9c1e819e59eb7a53ebed8b1e748f891534cc3e8067e28f0f9c9b"
+      }
+    },
+    "sourceSha256": "86c0629af7c46ba8f9fa5bda0c309f53b8189dd5471d1c98b1696d77c48eb190",
+    "boardSha256": "241ab31b08bd254afac95043ae0831dc1a4bbfb65cac8b87c0bd554a4d9a90ec"
+  }
+]

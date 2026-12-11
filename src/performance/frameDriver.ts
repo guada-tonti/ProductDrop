@@ -20,6 +20,7 @@ export class FrameDriver {
   private advancing = false;
   private invisible = false;
   private disposed = false;
+  private suspended = false;
 
   constructor(private host: FrameHost, private render: (seconds: number) => void,
     private options: RenderOptions, initialTime = 0) { this.time = initialTime; }
@@ -50,7 +51,10 @@ export class FrameDriver {
     else this.wake();
   }
 
-  private blocked() { return this.options.hidden && this.invisible; }
+  /** Independent exclusive-render lock: games suspend the tunnel even if hidden optimization is disabled. */
+  setSuspended(suspended: boolean) { this.suspended=suspended; if(this.blocked())this.stop();else this.wake(); }
+
+  private blocked() { return this.suspended || (this.options.hidden && this.invisible); }
 
   private schedule() {
     if (!this.active || this.blocked() || this.rafId !== null) return;

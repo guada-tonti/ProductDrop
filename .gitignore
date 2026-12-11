@@ -8,3 +8,6 @@ dist-ssr
 
 # Local performance measurements
 /diagnostics/
+
+# Local-only model masters, comparison variants, and measurements
+/.local-models/

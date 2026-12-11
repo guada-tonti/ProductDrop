@@ -4,7 +4,7 @@ import { DRAG_THRESHOLD } from '../../interaction/DragRotation';
 import { suppressObjectDragClick } from '../../interaction/objectGesture';
 
 interface Props {
-  action:'VIEW DETAIL'|'VIEW GALLERY'|'SIGN WALL';
+  action:'VIEW DETAIL'|'VIEW GALLERY'|'SIGN WALL'|'PLAY GAME';
   name:string;
   position:[number,number,number];
   hovered:boolean;
@@ -25,7 +25,7 @@ export const InteractionMarker:React.FC<Props> = ({action,name,position,hovered,
   return <Html position={position} center eps={.5} zIndexRange={[15,14]} occlude={false}
     wrapperClass="interaction-marker-position" style={{pointerEvents:'none'}}>
     <button type="button" className={`interaction-marker ${action==='VIEW GALLERY'?'is-gallery':'is-product'} ${expanded?'is-expanded':''}`}
-      aria-label={`${action==='VIEW GALLERY'?'View gallery':action==='SIGN WALL'?'Sign wall':'View detail'} — ${name}`}
+      aria-label={`${action==='VIEW GALLERY'?'View gallery':action==='SIGN WALL'?'Sign wall':action==='PLAY GAME'?'Play game':'View detail'} — ${name}`}
       onPointerOver={event=>{event.stopPropagation();setPointerHover(true);}}
       onPointerOut={event=>{event.stopPropagation();setPointerHover(false);}}
       onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
