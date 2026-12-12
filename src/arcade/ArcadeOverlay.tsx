@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type Phaser from "phaser";
 import { arcade, useArcade } from "./store";
 import {
@@ -20,7 +20,10 @@ const arrows: Record<Control, string> = {
   right: "→",
   action: "JUMP",
 };
-export default function ArcadeOverlay({ index }: { index: number }) {
+export default function ArcadeOverlay({ index, onClose, modal, canCompare, onTogglePresentation, closing }: {
+  index: number; onClose: () => void; modal: boolean; canCompare: boolean;
+  onTogglePresentation: () => void; closing: boolean;
+}) {
   const config = GAMES[index],
     state = useArcade();
   const [phase, setPhase] = useState<"intro" | "playing" | "results">("intro"),
@@ -41,15 +44,44 @@ export default function ArcadeOverlay({ index }: { index: number }) {
     game = useRef<Phaser.Game | null>(null),
     runtime = useRef<Runtime | null>(null),
     bridge = useRef<Bridge | null>(null),
-    pauseRef = useRef(false);
+    pauseRef = useRef(false),
+    chromeHeight = useRef(256);
   pauseRef.current = paused;
   const close = () => {
     if (game.current) {
       runtime.current?.destroyGame(game.current);
       game.current = null;
     }
-    arcade.close();
+    onClose();
   };
+  // Fit the complete interface around a 16:9 field. Measure real chrome heights
+  // rather than guessing: recipes, trick sequences and download HUDs differ.
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel || !modal) {
+      panel?.style.removeProperty("--arcade-fit-width");
+      return;
+    }
+    const fit = () => {
+      if (phase === "playing") chromeHeight.current = Array.from(panel.children).filter((node) => !node.classList.contains("arcade-stage-wrap"))
+        .reduce((sum, node) => sum + (node as HTMLElement).offsetHeight, 0);
+      const chrome = chromeHeight.current;
+      const width = Math.max(1, Math.min(1120, window.innerWidth - 80, (window.innerHeight - 80 - chrome - 2) * 16 / 9));
+      const value = `${Math.floor(width)}px`;
+      if (panel.style.getPropertyValue("--arcade-fit-width") !== value) panel.style.setProperty("--arcade-fit-width", value);
+    };
+    const observer = new ResizeObserver(fit);
+    Array.from(panel.children).forEach((node) => observer.observe(node));
+    window.addEventListener("resize", fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener("resize", fit); };
+  }, [modal, phase]);
+  useEffect(() => {
+    if (closing) {
+      rewardAudio.current?.pause();
+      if (game.current) { runtime.current?.destroyGame(game.current); game.current = null; }
+    }
+  }, [closing]);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const onKey = (event: KeyboardEvent) => {
@@ -93,7 +125,7 @@ export default function ArcadeOverlay({ index }: { index: number }) {
     return () => document.removeEventListener("visibilitychange", visibility);
   }, [phase]);
   useEffect(() => {
-    if (phase !== "playing" || !container.current) return;
+    if (phase !== "playing" || !container.current || closing) return;
     let cancelled = false;
     setLoading(true);
     setError("");
@@ -152,7 +184,7 @@ export default function ArcadeOverlay({ index }: { index: number }) {
       controls.action = undefined;
       bridge.current = null;
     };
-  }, [phase, config]);
+  }, [phase, config, closing]);
   useEffect(() => {
     if (game.current) {
       game.current.sound.mute = !state.soundEnabled;
@@ -256,6 +288,10 @@ export default function ArcadeOverlay({ index }: { index: number }) {
         </div>
         <span className="arcade-model">{config.model}</span>
         <div className="arcade-tools">
+          {canCompare && <button type="button" onClick={onTogglePresentation}
+            aria-label={modal ? "Compare fullscreen presentation" : "Compare modal presentation"}>
+            {modal ? "FULLSCREEN ↗" : "MODAL ↙"}
+          </button>}
           <button
             type="button"
             onClick={() =>
@@ -284,9 +320,10 @@ export default function ArcadeOverlay({ index }: { index: number }) {
           <button
             type="button"
             onClick={close}
+            className={modal ? "arcade-close" : undefined}
             aria-label="Close game and return to drop"
           >
-            CLOSE ×
+            {modal ? <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="2.5" /></svg> : "CLOSE ×"}
           </button>
         </div>
       </header>
@@ -604,10 +641,6 @@ export default function ArcadeOverlay({ index }: { index: number }) {
           />
         </section>
       )}
-      <footer className="arcade-footer">
-        <span>IC26 / SIX ERAS. SIX HIDDEN GAMES.</span>
-        <span>DEMO REWARDS · THIS DEVICE ONLY</span>
-      </footer>
     </div>
   );
 }

@@ -64,7 +64,6 @@
 .arcade-controls-copy,
 .arcade-best,
 .arcade-character-label,
-.arcade-footer,
 .arcade-reward-strip,
 .arcade-demo-note {
   font:
@@ -218,15 +217,7 @@
   color: var(--arcade-accent);
   margin-left: 5px;
 }
-.arcade-footer {
-  padding: 12px 3%;
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid #f6ead125;
-  flex: none;
-  font-size: 9px;
-  opacity: 0.7;
-}
+
 .arcade-hud {
   display: flex;
   justify-content: space-between;
@@ -579,10 +570,7 @@
   .arcade-pad span {
     display: none;
   }
-  .arcade-footer {
-    font-size: 7px;
-    padding: 8px 3%;
-  }
+
   .arcade-inputs {
     padding: 8px;
   }
@@ -708,9 +696,7 @@
   .arcade-ingredient-group {
     max-width: 47%;
   }
-  .arcade-footer span:last-child {
-    display: none;
-  }
+
 }
 @media (max-height: 600px) and (orientation: landscape) {
   .arcade-header {
@@ -726,9 +712,7 @@
   .arcade-hud strong {
     font-size: 18px;
   }
-  .arcade-footer {
-    display: none;
-  }
+
   .arcade-inputs {
     padding: 5px;
   }
@@ -808,3 +792,96 @@
     transform: translateY(-14px);
   }
 }
+
+/* RenderScheduler holds a static 2D copy while FrameDriver is locked.
+   Only this compositor backdrop and the 2D game are active during a session. */
+.arcade-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  overscroll-behavior: none;
+  touch-action: none;
+  isolation: isolate;
+}
+.arcade-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(5 12 23 / 0%);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition: backdrop-filter 220ms ease, background 220ms ease;
+}
+.arcade-shell.is-modal.is-visible::before {
+  background: rgb(5 12 23 / 12%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.arcade-shell > .arcade {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100dvh;
+  opacity: 0;
+  transform: scale(.985);
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.2,.7,.25,1);
+}
+.arcade-shell.is-visible > .arcade { opacity: 1; transform: scale(1); }
+.arcade-shell.is-closing { pointer-events: auto; }
+.arcade-shell.is-closing > .arcade { pointer-events: none; }
+.arcade-shell.is-modal > .arcade {
+  width: var(--arcade-fit-width, min(1120px, calc(100vw - 80px)));
+  height: min(760px, calc(100dvh - 80px));
+  max-height: calc(100dvh - 80px);
+  border: 1px solid #f6ead142;
+  border-radius: 0;
+  box-shadow: 0 20px 80px #0006;
+}
+.arcade-shell.is-modal > .arcade[data-phase="playing"] { height: auto; }
+.arcade-shell.is-modal .arcade-stage-wrap {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+}
+.arcade-shell.is-modal .arcade-header { min-height: 64px; padding: 12px 20px; gap: 10px; }
+.arcade-shell.is-modal .arcade-brand img { width: 130px; }
+.arcade-shell.is-modal .arcade-edition { display: none; }
+.arcade-shell.is-modal .arcade-tools { gap: 5px; }
+.arcade-shell.is-modal .arcade-tools button { padding: 9px; font-size: 9px; }
+.arcade-shell.is-modal .arcade-inputs { padding: 8px; }
+.arcade-shell.is-modal .arcade-pad span { display: none; }
+.arcade-shell.is-modal .arcade-hud { padding: 10px 4%; gap: 10px; }
+.arcade-shell.is-modal .arcade-hud > div { gap: 7px; }
+.arcade-shell.is-modal .arcade-hud strong { font-size: 22px; }
+.arcade-shell.is-modal .arcade-intro h1 { font-size: clamp(42px, 5vw, 68px); }
+.arcade-shell.is-modal .arcade-description { font-size: 16px; }
+.arcade-shell.is-modal .arcade-reward-strip { gap: 20px; font-size: 10px; }
+.arcade-shell.is-modal .arcade-reward-strip > span:first-child { display: none; }
+.arcade-loading-shell { display: grid; place-items: center; text-align: center; }
+@media (max-height: 600px) and (orientation: landscape) {
+
+  .arcade-shell.is-modal .arcade-header { min-height: 46px; padding: 7px 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade-shell::before, .arcade-shell > .arcade { transition: none; }
+}
+
+.canvas-layer[inert] * { animation-play-state: paused !important; }
+
+.arcade-shell.is-modal .arcade-tools .arcade-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  background: var(--arcade-accent);
+  border-color: var(--arcade-accent);
+  color: #101b30;
+}
+.arcade-shell.is-modal .arcade-cruiser .arcade-close,
+.arcade-shell.is-modal .arcade-rebel .arcade-close { color: #fff1d8; }
+.arcade-shell.is-modal .arcade-tools .arcade-close:hover { filter: brightness(1.12); }

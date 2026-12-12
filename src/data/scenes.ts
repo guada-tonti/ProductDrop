@@ -5,7 +5,8 @@ export const TUNNEL_WIDTH = 10.4;
 export const TUNNEL_HEIGHT = 6.4;
 
 export const CAMERA_START_Z = 0;
-export const CAMERA_END_Z = COLLECTION_NAV[5].zStart - COLLECTION_NAV[5].length + 2.5;
+// Stop seven units before the final TV so the station remains in view.
+export const CAMERA_END_Z = COLLECTION_NAV[5].cameraZ - 16;
 
 export const PALETTE = {
   deepBlue: '#0B1E46',

@@ -1,0 +1,106 @@
+import {configureEntryMaterial,entryMaterialKey} from '../../arcade/entryMaterial';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {useThree} from '@react-three/fiber';
+import * as THREE from 'three';
+import gsap from 'gsap';
+import {arcade,useArcade} from '../../arcade/store';
+import {ENTRY_TYPES,ENTRY_NAMES,ENTRY_PLACEMENTS,EntryType,useEntryFilter} from '../../arcade/entryPoints';
+import {COLLECTION_NAV} from '../../data/launch';
+import {TUNNEL_WIDTH} from '../../data/scenes';
+import {queueTexture} from '../../utils/progressiveTextures';
+import {useExperience} from '../../store/experienceStore';
+import {useRenderPolicy} from '../../performance/RenderPolicy';
+import {suppressObjectDragClick} from '../../interaction/objectGesture';
+import {InteractionMarker} from './InteractionMarker';
+import {useWall} from '../../interaction/signWall';
+import {buildEntryGeometry,propElevation} from '../../arcade/entryGeometry';
+
+function Entry({index,type,geometry,texture,shadow}:{index:number;type:EntryType;geometry:THREE.BufferGeometry;texture:THREE.Texture;shadow:THREE.Texture}){
+  const group=useRef<THREE.Group>(null);
+  const wallFrame=useMemo(()=>{
+    geometry.computeBoundingBox();
+    const bounds=geometry.boundingBox!;
+    // Extend the far edge so the protruding TV still has a visible border in perspective.
+    const allowance=bounds.max.z*1.5;
+    return {width:bounds.max.x-bounds.min.x+.34+allowance,height:bounds.max.y-bounds.min.y+.30,
+      x:(bounds.min.x+bounds.max.x)/2,setback:allowance/2,y:(bounds.min.y+bounds.max.y)/2};
+  },[geometry]);
+  const [hovered,setHovered]=useState(false);
+  const {gl}=useThree();
+  const {activity}=useRenderPolicy();
+  const {canExplore,cameraStateRef,activeSegmentIndex,inspectedObjectId,campaignPhotoOpen}=useExperience();
+  const {open:wallOpen}=useWall();
+  const arcadeOpen=useArcade().index!==null;
+  const placement=ENTRY_PLACEMENTS[type];
+  const z=COLLECTION_NAV[index].cameraZ-placement.depth;
+  const distance=cameraStateRef.current.currentZ-z;
+  const interactive=canExplore&&activeSegmentIndex===index&&!inspectedObjectId&&!campaignPhotoOpen&&!wallOpen&&!arcadeOpen&&distance>0&&distance<25;
+  const activate=()=>{
+    if(!interactive||arcade.get().index!==null)return;
+    setHovered(false);gl.domElement.style.cursor='';
+    arcade.open(index,cameraStateRef.current);
+  };
+  useEffect(()=>{
+    if(!group.current)return;
+    const value=hovered?1.025:1;
+    return activity.track(gsap.to(group.current.scale,{x:value,y:value,z:1,duration:.18,ease:'power2.out',onUpdate:activity.wake}));
+  },[hovered,activity]);
+  useEffect(()=>{
+    if(!interactive){setHovered(false);if(gl.domElement.style.cursor==='pointer')gl.domElement.style.cursor='';}
+  },[interactive,gl]);
+  useEffect(()=>()=>{gl.domElement.style.cursor='';},[gl]);
+  return <group position={[(placement.wall==='left'?-1:1)*(TUNNEL_WIDTH/2-.045),propElevation(index,type),z]} rotation={[0,placement.wall==='left'?Math.PI/2:-Math.PI/2,0]}>
+    {type==='screen'&&<mesh name={`tv-wall-frame-${index}`} position={[wallFrame.x+(placement.wall==='left'?1:-1)*wallFrame.setback,wallFrame.y,-.025]} raycast={()=>null}>
+      <planeGeometry args={[wallFrame.width,wallFrame.height]}/>
+      {/* Darken the actual wall colour, preserving its hue and current lighting. */}
+      <meshBasicMaterial color="#000000" transparent opacity={.14} depthWrite={false} toneMapped={false}/>
+    </mesh>}
+    <mesh position={[0,type==='screen'?-.13:-3.18-propElevation(index,type),type==='screen'?.016:.34]}
+      rotation={type==='screen'?[0,0,0]:[-Math.PI/2,0,0]} raycast={()=>null}>
+      <planeGeometry args={type==='screen'?[2.20,1.85]:[1.25,.95]}/>
+      <meshBasicMaterial map={shadow} transparent opacity={type==='screen'?.37:.46} depthWrite={false} toneMapped={false}/>
+    </mesh>
+    <group ref={group}>
+      <mesh name={`arcade-entry-${index}-${type}`} geometry={geometry}
+        onPointerOver={e=>{if(interactive){e.stopPropagation();setHovered(true);gl.domElement.style.cursor='pointer';}}}
+        onPointerOut={()=>{setHovered(false);gl.domElement.style.cursor='';}}
+        onClick={e=>{if(!interactive||e.delta>6||suppressObjectDragClick())return;e.stopPropagation();activate();}}>
+        <meshStandardMaterial map={texture} vertexColors roughness={.8} metalness={0} onBeforeCompile={configureEntryMaterial} customProgramCacheKey={entryMaterialKey} toneMapped={false} color={hovered?'#ffffff':'#e8ebe8'} />
+      </mesh>
+    </group>
+    {interactive&&distance<19&&<InteractionMarker action="PLAY GAME" name={`${COLLECTION_NAV[index].name} / ${ENTRY_NAMES[index][ENTRY_TYPES.indexOf(type)]}`} position={type==='screen'?[.60,-.54,.57]:[.30,.59,.66]} hovered={hovered} onActivate={activate}/>}
+  </group>;
+}
+function EraEntries({index,shadow}:{index:number;shadow:THREE.Texture}){
+  const geometries=useMemo(()=>ENTRY_TYPES.map(type=>buildEntryGeometry(index,type)),[index]);
+  useEffect(()=>()=>{geometries.forEach(g=>g.dispose());},[geometries]);
+  const [texture,setTexture]=useState<THREE.Texture|null>(null);
+  const filter=useEntryFilter();
+  const {activity}=useRenderPolicy();
+  const {cameraStateRef}=useExperience();
+  useEffect(()=>{
+    let owned:THREE.Texture|undefined;
+    const cancel=queueTexture(`${import.meta.env.BASE_URL}campaign/arcade-entries/${COLLECTION_NAV[index].id}.webp`,
+      Math.abs(cameraStateRef.current.currentZ-COLLECTION_NAV[index].cameraZ)+50,
+      loaded=>{owned=loaded;loaded.anisotropy=4;setTexture(loaded);activity.wake();});
+    return()=>{cancel();owned?.dispose();};
+  },[index,activity,cameraStateRef]);
+  if(!texture)return null;
+  return <>{ENTRY_TYPES.map((type,tile)=>(filter==='all'||filter===type)&&<Entry key={type} index={index} type={type} geometry={geometries[tile]} texture={texture} shadow={shadow}/>)}</>;
+}
+/** Real low-poly meshes, merged by prop. Only current / adjacent packs are resident. */
+export function ArcadeEntryPoints(){
+  const {activeSegmentIndex}=useExperience();
+  const filter=useEntryFilter();
+  const {activity}=useRenderPolicy();
+  const shadow=useMemo(()=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+    const ctx=canvas.getContext('2d')!;const gradient=ctx.createRadialGradient(64,64,8,64,64,63);
+    gradient.addColorStop(0,'#000e');gradient.addColorStop(.28,'#000b');gradient.addColorStop(.62,'#0004');gradient.addColorStop(1,'#0000');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+    return new THREE.CanvasTexture(canvas);
+  },[]);
+  useEffect(()=>()=>shadow.dispose(),[shadow]);
+  useEffect(()=>{activity.wake();},[filter,activity]);
+  if(filter==='off')return null;
+  return <>{COLLECTION_NAV.filter(e=>Math.abs(e.index-activeSegmentIndex)<=1).map(e=><EraEntries key={e.id} index={e.index} shadow={shadow}/>)}</>;
+}

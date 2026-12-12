@@ -63,12 +63,32 @@ export const RenderScheduler = () => {
   const size = useThree(state=>state.size);
   const gl = useThree(state=>state.gl);
   const clock = useThree(state=>state.clock);
+  const getRoot = useThree(state=>state.get);
   const experience = useExperience();
   const arcadeOpen=useArcade().index!==null;
   const exploration = useRef(false); exploration.current = experience.canExplore || experience.isTransitioning;
   const latestOptions = useRef(options); latestOptions.current=options;
   useEffect(()=>{
-    const driver=new FrameDriver({now:()=>performance.now(),raf:callback=>requestAnimationFrame(callback),cancelRaf:id=>cancelAnimationFrame(id)},seconds=>{arcadeQA.tunnel();if(MODEL_LAB)measureLabFrame(gl,()=>advance(seconds,true));else advance(seconds,true);},latestOptions.current,clock.elapsedTime);
+    let frozenFrame: HTMLCanvasElement | null = null;
+    const releaseFrame = () => { frozenFrame?.remove(); frozenFrame=null; };
+    const freezeFrame = () => {
+      if (frozenFrame) return;
+      // One readback at entry, before Phaser exists. The original WebGL drawing
+      // buffer can be cleared by the browser, so keep a separate static 2D copy.
+      const {scene,camera}=getRoot();
+      gl.render(scene,camera);
+      const copy=document.createElement('canvas');
+      copy.width=gl.domElement.width; copy.height=gl.domElement.height;
+      const context=copy.getContext('2d');
+      if (!context) return;
+      context.drawImage(gl.domElement,0,0);
+      copy.setAttribute('aria-hidden','true');
+      copy.dataset.arcadeFrozenFrame='true';
+      Object.assign(copy.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'1'});
+      gl.domElement.closest('.canvas-layer')?.appendChild(copy);
+      frozenFrame=copy;
+    };
+    const driver=new FrameDriver({now:()=>performance.now(),raf:callback=>requestAnimationFrame(callback),cancelRaf:id=>cancelAnimationFrame(id)},seconds=>{arcadeQA.tunnel();if(MODEL_LAB)measureLabFrame(gl,()=>advance(seconds,true));else advance(seconds,true);if(arcade.get().index===null)releaseFrame();},latestOptions.current,clock.elapsedTime);
     activity.driver=driver;
     const visibility=()=>{activity.setBlocked(arcade.get().index!==null||(latestOptions.current.hidden&&document.hidden));driver.setSuspended(arcade.get().index!==null);driver.setInvisible(document.hidden);};
     const wake=(event: Event)=>{if(exploration.current || ['resize','pageshow','webglcontextrestored'].includes(event.type))activity.wake();};
@@ -76,10 +96,13 @@ export const RenderScheduler = () => {
     events.forEach(event=>window.addEventListener(event,wake,{passive:true}));
     document.addEventListener('visibilitychange',visibility);
     gl.domElement.addEventListener('webglcontextrestored',wake);
+    // Subscribe synchronously: preserve the last presented canvas frame before
+    // React mounts the game. Only one capture is made per session.
+    const unsubscribeArcade = arcade.subscribe(()=>{if(arcade.get().index!==null)freezeFrame();visibility();});
     visibility();driver.wake();
     if(MODEL_LAB)window.dispatchEvent(new CustomEvent('kampus:model-lab-conditions',{detail:rendererConditions(gl)}));
-    return ()=>{driver.dispose();activity.driver=null;activity.setBlocked(false);events.forEach(event=>window.removeEventListener(event,wake));document.removeEventListener('visibilitychange',visibility);gl.domElement.removeEventListener('webglcontextrestored',wake);};
-  },[activity,advance,gl,clock]);
+    return ()=>{releaseFrame();unsubscribeArcade();driver.dispose();activity.driver=null;activity.setBlocked(false);events.forEach(event=>window.removeEventListener(event,wake));document.removeEventListener('visibilitychange',visibility);gl.domElement.removeEventListener('webglcontextrestored',wake);};
+  },[activity,advance,gl,clock,getRoot]);
   useEffect(()=>{activity.setBlocked(arcadeOpen||(options.hidden&&document.hidden));activity.driver?.setSuspended(arcadeOpen);activity.driver?.setOptions(options);arcadeQA.flush();},[activity,options,arcadeOpen]);
   // React HUD/inspection changes and responsive resize must wake a manual R3F root.
   useEffect(()=>{activity.wake();},[activity,size,experience]);

@@ -1,6 +1,5 @@
 import {arcade,useArcade} from '../../arcade/store';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { TunnelDesignControls } from './TunnelDesignControls';
 import { ShutterSound } from '../../audio/ShutterSound';
 import { COLLECTION_NAV } from '../../data/launch';
 import { CAMPAIGN_PRODUCTS } from '../../data/campaign';
@@ -110,7 +109,6 @@ export const ExperienceOverlay: React.FC = () => {
         </div>
       </div>
 
-      <TunnelDesignControls />
       <button className="sound-toggle" type="button" aria-label={soundBlocked ? 'Habilitar sonido con un clic' : soundEnabled ? 'Desactivar sonido' : 'Activar sonido'} aria-pressed={soundEnabled} title={soundBlocked ? 'El navegador requiere un clic para habilitar el sonido' : soundEnabled ? 'Sonido activado' : 'Sonido desactivado'} onClick={()=>{if(soundBlocked){shutterSound.play(launchState);}else{setSoundEnabled(shutterSound.toggle());}}}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M11 5 6 9H3v6h3l5 4V5Z"/>

@@ -1,0 +1,32 @@
+[
+  {
+    "index": 0,
+    "geometry": "7b51233f29ac33dd168ad2dd8aafc1eee7d9df04c5c4d8dc8b5f70e4d9e81e70",
+    "elevation": -0.35
+  },
+  {
+    "index": 1,
+    "geometry": "27e21ce79d76c832584a4c67a0a30328e9cac5f8af43547f12c198ebbb3a39a0",
+    "elevation": -0.35
+  },
+  {
+    "index": 2,
+    "geometry": "ec2983e69c4a426eaa60a44de8fc4e3c1cf8b0bf37d997e56bdd9d278783ccb9",
+    "elevation": -0.35
+  },
+  {
+    "index": 3,
+    "geometry": "e4e7fbed39cc26200d296fffe01203005c23c63ab46c3ce2636619b934d573eb",
+    "elevation": -0.35
+  },
+  {
+    "index": 4,
+    "geometry": "efa7698146a781cc9d00ab3393df39613bba1b8638998cd2db83cd9ebdc9eab6",
+    "elevation": -0.35
+  },
+  {
+    "index": 5,
+    "geometry": "e9f08eeb09d63cac9c1bacc2ce12b5b46260f2746f13dcf3e1d0637c0cc8bea8",
+    "elevation": -0.35
+  }
+]

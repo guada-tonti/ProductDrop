@@ -2,8 +2,7 @@ import {ArcadeDiagnostics} from './arcade/diagnostics';
 import {ArcadeGate} from './arcade/ArcadeGate';
 import {useArcade} from './arcade/store';
 import {preloadEntryImages} from './utils/preloadEntryImages';
-import {SignWallEditor} from './components/ui/SignWallEditor';
-import React, { useEffect, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useState, useMemo, lazy, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { RenderPolicyProvider, RenderScheduler, RenderComparisonControls } from './performance/RenderPolicy';
 import * as THREE from 'three';
@@ -19,6 +18,8 @@ const CanvasViewport: React.FC = () => {
   const { inspectedObjectId, canExplore } = useExperience();
   const arcadeOpen=useArcade().index!==null;
   const isInspecting = inspectedObjectId !== null;
+  // Keep camera options stable when arcade/inert state changes.
+  const cameraOptions = useMemo(() => ({ fov: 58, near: 0.1, far: 160, position: teaserCamera(window.innerWidth) }), []);
 
   return (
     <div className={`canvas-layer ${isInspecting ? 'is-inspecting' : ''}`} style={{pointerEvents: canExplore&&!arcadeOpen ? 'auto' : 'none'}} aria-hidden={!canExplore||arcadeOpen} {...(arcadeOpen?{inert:''}:{})}>
@@ -27,7 +28,7 @@ const CanvasViewport: React.FC = () => {
         frameloop="never"
         shadows={false}
         dpr={[1, 2]}
-        camera={{ fov: 58, near: 0.1, far: 160, position: teaserCamera(window.innerWidth) }}
+        camera={cameraOptions}
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -83,7 +84,6 @@ export const App: React.FC = () => {
             <LaunchShutter />
             <ExperienceOverlay />
             <CampaignPhotoGallery />
-            <SignWallEditor />
             <ArcadeGate />
             <ArcadeDiagnostics/>
             <RenderComparisonControls />

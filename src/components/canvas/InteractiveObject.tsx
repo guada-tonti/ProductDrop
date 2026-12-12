@@ -260,7 +260,11 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({ config }) 
     const displayedDepth = Math.max(0.01, math.viewToProduct.copy(group.position).sub(camera.position).dot(math.viewDirection));
     const preservedScale = math.inspectionSizing.scale * displayedDepth / math.inspectionSizing.depth;
     // Preserve angular size throughout approach; no fixed inspection-size jump.
-    const finalScale = isInspected ? preservedScale : THREE.MathUtils.lerp(homeScale, preservedScale, t);
+    // Return directly between the two endpoint scales. Recomputing the detail
+    // scale from the increasing return depth caused a temporary size bulge.
+    const detailDepth = Math.max(0.01, math.viewToProduct.copy(math.inspectPos).sub(camera.position).dot(math.viewDirection));
+    const detailScale = math.inspectionSizing.scale * detailDepth / math.inspectionSizing.depth;
+    const finalScale = isInspected ? preservedScale : THREE.MathUtils.lerp(homeScale, detailScale, t);
     group.scale.setScalar(finalScale);
 
     // An off-screen floating product must not keep a stationary corridor awake.

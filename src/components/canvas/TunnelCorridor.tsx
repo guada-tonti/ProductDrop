@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { PALETTE, TUNNEL_HEIGHT, TUNNEL_SEGMENTS, TUNNEL_WIDTH } from '../../data/scenes';
 import { createCollarTexture, createEndPortalTexture } from '../../utils/tunnelTextures';
 import { useExperience } from '../../store/experienceStore';
@@ -6,14 +6,10 @@ import { CAMPAIGN_EDITIONS } from '../../data/campaign';
 import { isCampaignDesign } from '../../data/tunnelDesigns';
 import { TunnelSurfaceMaterial } from './TunnelSurfaceMaterial';
 import { useRenderPolicy } from '../../performance/RenderPolicy';
-import { InteractionMarker } from './InteractionMarker';
-import { SIGN_STYLES, useWall, wallStore } from '../../interaction/signWall';
 import { TunnelSegment } from './TunnelSegment';
 
 export const TunnelCorridor: React.FC = () => {
-  const { artDirection, canExplore, activeSegmentIndex, inspectedObjectId } = useExperience();
-  const [wallHovered,setWallHovered]=useState(false);
-  const {signatures,open:wallOpen}=useWall();
+  const { artDirection } = useExperience();
   const {activity} = useRenderPolicy();
   const campaign = isCampaignDesign(artDirection);
   const plainCampaign=campaign&&artDirection!=='campaign-framed';
@@ -41,18 +37,12 @@ export const TunnelCorridor: React.FC = () => {
       const height = width * logo.naturalHeight / logo.naturalWidth;
       ctx.fillStyle = '#172938'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(logo, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-      signatures.forEach(signature=>{
-        const font=SIGN_STYLES[signature.style].font;
-        ctx.font=`42px ${font}`;
-        ctx.fillStyle='#f0e4ca';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(signature.name,signature.x*canvas.width,signature.y*canvas.height,canvas.width*.26);
-      });
       endPortalTexture.needsUpdate = true;
       activity.wake();
     };
     logo.src = `${import.meta.env.BASE_URL}brand/logo.svg`;
     return () => {active = false; logo.onload = null;};
-  }, [endPortalTexture, activity, signatures]);
+  }, [endPortalTexture, activity]);
   useEffect(()=>()=>endPortalTexture.dispose(),[endPortalTexture]);
 
   const halfW = TUNNEL_WIDTH / 2;
@@ -121,10 +111,9 @@ export const TunnelCorridor: React.FC = () => {
       ))}
 
       {/* Back Portal Wall */}
-      <mesh position={[0, 0, endWallZ]} onPointerOver={()=>setWallHovered(true)} onPointerOut={()=>setWallHovered(false)} onClick={event=>{if(canExplore&&activeSegmentIndex===5&&!inspectedObjectId&&event.delta<6){event.stopPropagation();wallStore.open();}}}>
+      <mesh position={[0, 0, endWallZ]}>
         <planeGeometry args={[TUNNEL_WIDTH, TUNNEL_HEIGHT]} />
         <meshBasicMaterial map={endPortalTexture} toneMapped={false} />
-        {canExplore&&activeSegmentIndex===5&&!inspectedObjectId&&!wallOpen&&<InteractionMarker action="SIGN WALL" name="Kampus" position={[0,-1.35,.03]} hovered={wallHovered} onActivate={()=>wallStore.open()}/>}
       </mesh>
     </group>
   );

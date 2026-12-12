@@ -4,14 +4,12 @@ import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LAUNCH_CONFIG, LAUNCH_ENTRY_Z, teaserCamera } from '../../data/launch';
-import {useWall} from '../../interaction/signWall';
 import { objectGesture } from '../../interaction/objectGesture';
 import { useRenderPolicy } from '../../performance/RenderPolicy';
 import { useExperience } from '../../store/experienceStore';
 
 export const CameraRig: React.FC = () => {
   const { activity } = useRenderPolicy();
-  const {open:wallOpen}=useWall();
   const { camera, size } = useThree();
   const {
     launchState, isTransitioning, canExplore, campaignPhotoOpen,
@@ -47,7 +45,7 @@ export const CameraRig: React.FC = () => {
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
-      if (arcade.get().index!==null || !canExplore || campaignPhotoOpen || wallOpen) return;
+      if (arcade.get().index!==null || !canExplore || campaignPhotoOpen) return;
       e.preventDefault();
       if (inspectedObjectId !== null || objectGesture.owner !== null) return;
       // Scrolling down (positive deltaY) advances deeper (-Z) into the tunnel
@@ -56,7 +54,7 @@ export const CameraRig: React.FC = () => {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (arcade.get().index!==null || !canExplore || campaignPhotoOpen || wallOpen || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select, button') || e.target.isContentEditable))) return;
+      if (arcade.get().index!==null || !canExplore || campaignPhotoOpen || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select, button') || e.target.isContentEditable))) return;
       if (e.key === 'Escape' && inspectedObjectId !== null) {
         closeInspection();
         return;
@@ -73,14 +71,14 @@ export const CameraRig: React.FC = () => {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if(arcade.get().index!==null || !canExplore || campaignPhotoOpen || wallOpen || objectGesture.owner!==null)return;
+      if(arcade.get().index!==null || !canExplore || campaignPhotoOpen || objectGesture.owner!==null)return;
       pointerNorm.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointerNorm.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
 
     const handleTouchStart = (e: TouchEvent) => {
       if (e.target instanceof Element && e.target.closest('.hud-rail')) {touchStartY.current=null;return;}
-      if(arcade.get().index!==null || !canExplore || campaignPhotoOpen || wallOpen || objectGesture.owner!==null){touchStartY.current=null;return;}
+      if(arcade.get().index!==null || !canExplore || campaignPhotoOpen || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (e.touches.length === 1) {
         touchStartY.current = e.touches[0].clientY;
       }
@@ -88,7 +86,7 @@ export const CameraRig: React.FC = () => {
 
     const handleTouchMove = (e: TouchEvent) => {
       if (e.target instanceof Element && e.target.closest('.hud-rail')) {touchStartY.current=null;return;}
-      if(arcade.get().index!==null || !canExplore || campaignPhotoOpen || wallOpen || objectGesture.owner!==null){touchStartY.current=null;return;}
+      if(arcade.get().index!==null || !canExplore || campaignPhotoOpen || objectGesture.owner!==null){touchStartY.current=null;return;}
       if (inspectedObjectId !== null || touchStartY.current === null || e.touches.length !== 1) {
         return;
       }
@@ -117,10 +115,10 @@ export const CameraRig: React.FC = () => {
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [canExplore, campaignPhotoOpen, wallOpen, inspectedObjectId, nudgeTargetZ, closeInspection]);
+  }, [canExplore, campaignPhotoOpen, inspectedObjectId, nudgeTargetZ, closeInspection]);
 
   useFrame((_, rawDelta) => {
-    if(arcade.get().index!==null||campaignPhotoOpen||wallOpen)return;
+    if(arcade.get().index!==null||campaignPhotoOpen)return;
     // Continue the camera's landing after the shutter clears, on the existing frame driver.
     const opening = transition.current;
     if (opening.opening) {

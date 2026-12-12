@@ -1,6 +1,10 @@
 # KAMPUS — Play the decades
 
-Seis minijuegos 2D funcionales, uno por sección, con acceso desde las cajas de la pared izquierda. Desarrollo local: `http://127.0.0.1:5174/` en esta sesión (`npm run dev -- --host 127.0.0.1 --port 5174`). No se publicaron cambios en GitHub Pages.
+Seis minijuegos 2D funcionales, uno por sección, con acceso desde las cajas de la pared izquierda. Vista local de la prueba de modal: `http://127.0.0.1:5190/` (`npm run dev -- --host 127.0.0.1 --port 5190`).
+
+## Nuevos accesos 3D
+
+La versión activa de 12 props físicos (TV y dispensador por era; Era Objects archivados), sus referencias, ubicación y controles de comparación está documentada en [ENTRY-STUDY.md](ENTRY-STUDY.md). Prueba local: `http://127.0.0.1:5190/?entryLab=1`.
 
 ## Juegos y configuración
 
@@ -24,6 +28,16 @@ Seis minijuegos 2D funcionales, uno por sección, con acceso desde las cajas de 
 5. **CLOSE** o **BACK TO DROP** vuelve al recorrido sin resetear su posición. Se guardan y restauran currentZ, targetZ y velocityZ exactamente, conservando el recorrido pendiente.
 
 Los récords y mejores premios usan `kampus.arcade.v1.<id>` en localStorage. Si el almacenamiento no está disponible, se puede jugar normalmente. Son recompensas de demostración por dispositivo, sin cupones canjeables ni conexión con el checkout. La validación comercial futura requiere backend; el dato local no es una prueba de compra ni de partida verificada.
+
+## Presentación modal (prueba)
+
+En desktop (>900px), las seis experiencias usan el mismo modal de bordes rectos, centrado, con margen mínimo de 40px. En mobile se conserva la presentación de pantalla completa. El selector temporal **FULLSCREEN / MODAL** del header permite comparar en desktop sin reiniciar la partida ni cambiar su pausa, puntaje o tiempo. Afecta inicio, partida, pausa y resultados.
+
+El escenario conserva 960×540 (16:9). Se miden los bloques reales de header/HUD/controles/footer para ajustar el ancho completo a la altura disponible, con tope de 1120px, evitando franjas laterales dentro del escenario. El resto de la interfaz conserva su arte y mecánicas.
+
+La apertura/cierre usa fade + escala 0,985→1 durante 220ms y blur progresivo de 4px con oscurecimiento del 12%. Respeta `prefers-reduced-motion`. Al abrir se hace una única captura del canvas antes de montar Phaser: una copia 2D temporal mantiene el encuadre aunque se borre o redimensione el buffer WebGL. No se activa `preserveDrawingBuffer`, no se exportan imágenes/base64 ni se captura en cada frame. El render loop 3D, tweens e inputs permanecen suspendidos hasta terminar el cierre. La copia se elimina al presentar el primer frame del túnel reactivado. La cámara inicial del Canvas mantiene una referencia estable para evitar que cambios de UI la reinicien.
+
+Verificado en navegador: proporción exacta y escenario sin franjas en Cruiser y Orbit; frames del túnel constantes durante juego/pausa; alternancia de presentación; destrucción del juego y eliminación de captura al cerrar; mobile 390×844 ocupa todo el viewport sin selector. Compilación y pruebas de arcade/render correctas.
 
 ## Arquitectura
 

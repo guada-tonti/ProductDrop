@@ -1,0 +1,27 @@
+import {useSyncExternalStore} from 'react';
+export const ENTRY_TYPES = ['screen','box','icon'] as const;
+export type EntryType = typeof ENTRY_TYPES[number];
+export type EntryFilter = EntryType | 'all' | 'off';
+export const ENTRY_NAMES = [
+  ['Bakelite television','Diner ticket dispenser','Chrome jukebox'],
+  ['Capsule television','Mission ticket terminal','Mission control console'],
+  ['Veneer television','Printed coupon display','Vinyl selector'],
+  ['Portable CRT','Bonus ticket dispenser','Arcade cabinet'],
+  ['Sports video monitor','Courtside pass tray','Pocket game console'],
+  ['Frosted Y2K display','Y2K reward printer','Portable CD player'],
+] as const;
+// Real 3D props anchored at the walls; fronts and controls protrude into the room.
+export const ENTRY_PLACEMENTS: Record<EntryType,{wall:'left'|'right';depth:number}> = {
+  screen:{wall:'left',depth:23},
+  box:{wall:'left',depth:23},
+  icon:{wall:'right',depth:32},
+};
+const requested = new URLSearchParams(location.search).get('entries');
+let filter:EntryFilter = ['screen','box','icon','all','off'].includes(requested||'') ? requested as EntryFilter : 'all';
+const listeners=new Set<()=>void>();
+export const entryPreview={
+  get:()=>filter,
+  subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn);};},
+  set(value:EntryFilter){filter=value;const url=new URL(location.href);url.searchParams.set('entries',value);history.replaceState(null,'',url);listeners.forEach(fn=>fn());window.dispatchEvent(new Event('kampus:entry-preview'));},
+};
+export const useEntryFilter=()=>useSyncExternalStore(entryPreview.subscribe,entryPreview.get);
