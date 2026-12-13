@@ -1,6 +1,6 @@
 # KAMPUS — Play the decades
 
-Seis minijuegos 2D funcionales, uno por sección, con acceso desde las cajas de la pared izquierda. Vista local de la prueba de modal: `http://127.0.0.1:5190/` (`npm run dev -- --host 127.0.0.1 --port 5190`).
+Seis minijuegos 2D funcionales, uno por sección, con acceso desde la estación de televisión y cuponera de la pared izquierda. Para ejecutar el proyecto y consultar la URL publicada, ver el [README principal](../../README.md).
 
 ## Nuevos accesos 3D
 
@@ -22,10 +22,10 @@ La versión activa de 12 props físicos (TV y dispensador por era; Era Objects a
 ## Uso
 
 1. Abrir la persiana y recorrer o seleccionar una sección.
-2. Hover sobre las cajas izquierdas: iluminación sutil y marcador **PLAY GAME**, siguiendo el indicador existente. Click en una caja izquierda o el marcador para entrar.
+2. Después de pasar la zapatilla, hacer hover sobre la televisión, la cuponera o el espacio entre ambas: se ilumina el conjunto y aparece un único marcador **PLAY GAME**. Click en la estación o el marcador para entrar.
 3. Leer la pantalla de inicio y pulsar **START GAME**. Todos los juegos tienen controles de teclado y/o botones táctiles equivalentes. Cruiser se opera con mouse/touch.
 4. **PAUSE** / Escape para pausar; al ocultar la pestaña queda pausado y se reanuda explícitamente. El control de sonido es el mismo del túnel.
-5. **CLOSE** o **BACK TO DROP** vuelve al recorrido sin resetear su posición. Se guardan y restauran currentZ, targetZ y velocityZ exactamente, conservando el recorrido pendiente.
+5. La **X** de cierre o **BACK TO DROP** vuelve al recorrido sin resetear su posición. Se guardan y restauran currentZ, targetZ y velocityZ exactamente, conservando el recorrido pendiente.
 
 Los récords y mejores premios usan `kampus.arcade.v1.<id>` en localStorage. Si el almacenamiento no está disponible, se puede jugar normalmente. Son recompensas de demostración por dispositivo, sin cupones canjeables ni conexión con el checkout. La validación comercial futura requiere backend; el dato local no es una prueba de compra ni de partida verificada.
 
