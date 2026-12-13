@@ -14,6 +14,7 @@
     "test:shadow": "node tests/ovalShadow.test.mjs",
     "test:launch": "node tests/launch.test.mjs",
     "test:sound": "node tests/shutterSound.test.mjs",
+    "test:tunnel-radio": "node tests/tunnelRadio.test.mjs",
     "test:arcade": "node tests/arcade.test.mjs",
     "test:model-lab": "node tests/modelLab.test.mjs && node tests/modelLabGesture.test.mjs",
     "test:arcade-entries": "node tests/arcadeEntries.test.mjs"

@@ -87,7 +87,7 @@ export const ExperienceOverlay: React.FC = () => {
                 type="button"
                 className={`hud-rail-step ${index === activeModelIndex ? 'is-active' : ''}`}
                 aria-current={index === activeModelIndex ? 'location' : undefined}
-                onClick={() => jumpToPosition(item.cameraZ)}
+                onClick={() => {window.dispatchEvent(new CustomEvent('kampus:tunnel-navigate',{detail:{index,z:item.cameraZ}}));jumpToPosition(item.cameraZ);}}
               >
                 {item.name}
               </button>

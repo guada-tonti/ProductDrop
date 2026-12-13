@@ -47,6 +47,7 @@ export default function ArcadeOverlay({ index, onClose, modal, canCompare, onTog
     pauseRef = useRef(false),
     chromeHeight = useRef(256);
   pauseRef.current = paused;
+  useEffect(() => { arcade.phase(phase); }, [phase]);
   const close = () => {
     if (game.current) {
       runtime.current?.destroyGame(game.current);
@@ -335,11 +336,11 @@ export default function ArcadeOverlay({ index, onClose, modal, canCompare, onTog
             alt=""
           />
           <div className="arcade-intro-copy">
-            <p className="arcade-eyebrow">KAMPUS / PLAY THE DECADES</p>
+            <p className="arcade-eyebrow">PLAY FOR PERKS. WIN A {config.model.replace(/\s+/g, "")} DISCOUNT</p>
             <h1>{config.title}</h1>
             <p className="arcade-tagline">{config.tagline}</p>
             <p className="arcade-description">{config.description}</p>
-            <p className="arcade-controls-copy">{config.controls}</p>
+            <p className="arcade-controls-copy arcade-intro-mobile-controls">{config.controls}</p>
             <button data-primary className="arcade-primary" onClick={start}>
               START GAME <span>↗</span>
             </button>
@@ -361,15 +362,24 @@ export default function ArcadeOverlay({ index, onClose, modal, canCompare, onTog
                 config.model + " game character wearing the collection sneakers"
               }
             />
-            <span className="arcade-character-label">
-              EXCLUSIVE CHARACTER / {config.model}
+            <span className="arcade-character-label arcade-character-controls">
+              {config.controls}
             </span>
           </div>
           <div className="arcade-reward-strip">
             <span>YOUR SKILLS. YOUR PERKS.</span>
-            {REWARDS.map((r) => (
-              <span key={r.name}>
-                {r.name.toUpperCase()} <strong>{r.discount}% OFF</strong>
+            {REWARDS.map((r, rank) => (
+              <span key={r.name} className="arcade-reward-tier">
+                <span>{r.name.toUpperCase()} <strong>{r.discount}% OFF</strong></span>
+                <span className="arcade-reward-score">
+                  {config.thresholds[rank].toLocaleString("en-US")}
+                  {rank < REWARDS.length - 1
+                    ? `–${(config.thresholds[rank + 1] - 1).toLocaleString("en-US")}`
+                    : "+"} PTS
+                </span>
+                {rank > 0 && ["orbit", "cyber"].includes(config.id) && (
+                  <span className="arcade-reward-condition">+ COMPLETE THE LEVEL</span>
+                )}
               </span>
             ))}
           </div>

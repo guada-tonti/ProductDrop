@@ -11,18 +11,6 @@ export const LaunchShutter = () => {
     const resize=()=>setScale(Math.max(window.innerWidth<=600?.65:0,Math.min(window.innerWidth/1512,window.innerHeight/827)));
     window.addEventListener('resize',resize);return ()=>window.removeEventListener('resize',resize);
   },[]);
-  useEffect(()=>{
-    const shutter=shutterRef.current;
-    if(!shutter||launchState!=='CLOSED'||isTransitioning)return;
-    const enter=(event:WheelEvent)=>{
-      if(event.deltaY<=0||event.ctrlKey)return;
-      event.preventDefault();
-      if(document.activeElement instanceof HTMLElement&&shutter.contains(document.activeElement))document.activeElement.blur();
-      setLaunchState('OPEN');
-    };
-    shutter.addEventListener('wheel',enter,{passive:false});
-    return ()=>shutter.removeEventListener('wheel',enter);
-  },[launchState,isTransitioning,setLaunchState]);
   useEffect(() => {
     const shutter = shutterRef.current;
     if (!shutter || launchState !== 'CLOSED' || isTransitioning) return;
@@ -71,7 +59,10 @@ export const LaunchShutter = () => {
       document.removeEventListener('visibilitychange', visibility);
     };
   }, [launchState, isTransitioning]);
-  return <section ref={shutterRef} id="launch-shutter" className={`launch-shutter launch-shutter-minimal ${launchState === 'OPEN' ? 'is-open' : ''}`} aria-label="IC26 collection launch" aria-hidden={launchState === 'OPEN'} style={{'--closed-scale':scale,willChange:isTransitioning?'transform':undefined} as CSSProperties} onTransitionEnd={event => {
+  const openCollection = () => {
+    if (launchState === 'CLOSED' && !isTransitioning) setLaunchState('OPEN');
+  };
+  return <section onClick={openCollection} ref={shutterRef} id="launch-shutter" className={`launch-shutter launch-shutter-minimal ${launchState === 'OPEN' ? 'is-open' : ''}`} aria-label="IC26 collection launch" aria-hidden={launchState === 'OPEN'} style={{'--closed-scale':scale,willChange:isTransitioning?'transform':undefined} as CSSProperties} onTransitionEnd={event => {
     if (event.target === event.currentTarget && event.propertyName === 'transform') completeLaunchTransition(launchState);
   }}>
     <div className="shutter-background" aria-hidden="true">
@@ -88,9 +79,9 @@ export const LaunchShutter = () => {
     <div className="shutter-reveal-ink" aria-hidden="true">
       <div className="shutter-identity"><span className="shutter-outline-title shutter-solid-title">IC26</span></div>
     </div>
-    <button className="shutter-entry-cue" type="button" aria-label="Open the collection" onClick={event=>{event.currentTarget.blur();setLaunchState('OPEN');}}>
+    <button className="shutter-entry-cue" type="button" aria-label="Open the collection" onClick={event=>{event.stopPropagation();event.currentTarget.blur();openCollection();}}>
       <span className="shutter-mouse" aria-hidden="true"><span/></span>
-      <span>SCROLL TO EXPLORE</span>
+      <span>CLICK TO EXPLORE</span>
     </button>
   </section>;
 };

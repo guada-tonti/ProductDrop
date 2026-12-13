@@ -93,7 +93,7 @@
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   align-items: center;
-  padding: 28px 7% 65px;
+  padding: 28px 7% 100px;
   overflow: auto;
 }
 .arcade-backdrop {
@@ -146,9 +146,10 @@
   max-width: 520px;
 }
 .arcade .arcade-primary {
+  --arcade-primary-ink: #101b30;
   background: var(--arcade-accent);
   border-color: var(--arcade-accent);
-  color: #101b30;
+  color: var(--arcade-primary-ink);
   padding: 19px 26px;
   display: inline-flex;
   gap: 50px;
@@ -160,11 +161,16 @@
 }
 .arcade-cruiser .arcade-primary,
 .arcade-rebel .arcade-primary {
-  color: #fff1d8;
+  --arcade-primary-ink: #fff1d8;
 }
 .arcade .arcade-primary:hover {
   filter: brightness(1.12);
   transform: translateY(-1px);
+}
+.arcade .arcade-intro .arcade-primary:hover {
+  background: var(--arcade-primary-ink);
+  color: var(--arcade-accent);
+  filter: none;
 }
 .arcade-best {
   font-size: 10px;
@@ -213,6 +219,14 @@
   padding: 18px;
   background: #0a17275e;
 }
+.arcade-reward-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+.arcade-reward-score { color: #f6ead1; white-space: nowrap; }
+.arcade-reward-condition { font-size: 8px; opacity: .75; }
 .arcade-reward-strip strong {
   color: var(--arcade-accent);
   margin-left: 5px;
@@ -534,7 +548,7 @@
     padding: 9px;
   }
   .arcade-intro {
-    padding: 24px 6% 60px;
+    padding: 24px 6% 95px;
     grid-template-columns: 1.2fr 0.8fr;
   }
   .arcade-description {
@@ -885,3 +899,20 @@
 .arcade-shell.is-modal .arcade-cruiser .arcade-close,
 .arcade-shell.is-modal .arcade-rebel .arcade-close { color: #fff1d8; }
 .arcade-shell.is-modal .arcade-tools .arcade-close:hover { filter: brightness(1.12); }
+
+/* Intro controls take the character caption's place on desktop. */
+.arcade-intro-mobile-controls { display: none; }
+.arcade-character-label.arcade-character-controls {
+  bottom: 50px;
+  display: block;
+  width: 100%;
+  text-align: center;
+  line-height: 1.7;
+  padding-inline: 8px;
+  z-index: 2;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  /* The portrait is only a decorative background here; retain readable controls. */
+  .arcade-intro-mobile-controls { display: block; }
+  .arcade-character-label.arcade-character-controls { display: none; }
+}

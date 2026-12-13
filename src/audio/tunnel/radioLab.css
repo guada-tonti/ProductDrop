@@ -1,0 +1,9 @@
+.radio-lab{position:fixed;bottom:65px;right:18px;z-index:75;width:min(330px,calc(100vw - 36px));color:#f0e4ca;background:#172938f5;border:1px solid #f0e4ca55;font:11px 'IBM Plex Mono',monospace}
+.radio-lab summary{cursor:pointer;padding:12px;letter-spacing:.04em}
+.radio-lab-body{max-height:65vh;overflow:auto;padding:0 12px 12px}
+.radio-lab-body label{display:block;margin:14px 0;line-height:1.6}
+.radio-lab-body input[type=range]{display:block;width:100%;accent-color:#f0e4ca}
+.radio-lab-body input[type=file]{max-width:100%;font:10px monospace}
+.radio-lab-body output{float:right}
+.radio-lab-body button{color:inherit;background:transparent;border:1px solid #f0e4ca66;padding:8px;cursor:pointer;font:inherit}
+.radio-lab-body p{line-height:1.6;opacity:.8}

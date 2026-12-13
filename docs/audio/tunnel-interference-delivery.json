@@ -1,0 +1,23 @@
+{
+  "source": "Dialing_Through_Stations_2026-12-13T133737.wav",
+  "sourceSha256": "c220793864fca2d1984f064f1c0f829c5f2b531676e4a0833e352503c4b23c62",
+  "sourceBytes": 11536906,
+  "originalSeconds": 60.0,
+  "originalMonoLUFS": -15.44,
+  "output": "public/audio/tunnel/radio-tuning-28-30.m4a",
+  "codec": "AAC-LC mono, 96 kbps, 48 kHz",
+  "outputSeconds": 1.98,
+  "outputLUFS": -24.02,
+  "outputTruePeakDb": -10.21,
+  "outputBytes": 21949,
+  "bandpassHz": [
+    160,
+    4500
+  ],
+  "selectionStartSeconds": 28,
+  "selectionEndSeconds": 30,
+  "selectedMonoLUFS": -15.54,
+  "loopOverlapMs": 20,
+  "gainDb": -8.19,
+  "originalPreserved": true
+}

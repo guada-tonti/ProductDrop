@@ -1,3 +1,4 @@
+import {TunnelRadioProvider} from './audio/tunnel/TunnelRadioBridge';
 import {ArcadeDiagnostics} from './arcade/diagnostics';
 import {ArcadeGate} from './arcade/ArcadeGate';
 import {useArcade} from './arcade/store';
@@ -77,6 +78,7 @@ export const App: React.FC = () => {
   return (
     <RenderPolicyProvider>
     <ExperienceProvider>
+    <TunnelRadioProvider>
       <main className="experience-root">
         {fontsReady ? (
           <>
@@ -107,6 +109,7 @@ export const App: React.FC = () => {
           </div>
         )}
       </main>
+    </TunnelRadioProvider>
     </ExperienceProvider>
     </RenderPolicyProvider>
   );

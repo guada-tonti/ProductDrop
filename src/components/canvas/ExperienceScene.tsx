@@ -1,3 +1,4 @@
+import {TunnelRadioPosition} from '../../audio/tunnel/TunnelRadioBridge';
 import {ArcadeEntryPoints} from './ArcadeEntryPoints';
 import React, { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -63,6 +64,7 @@ export const ExperienceScene: React.FC = () => {
       <fog attach="fog" args={['#0B1E46', 28, 72]} />
 
       <CameraRig />
+      <TunnelRadioPosition />
       <TravelingLightRig />
       <ProductStudioEnvironment />
 
